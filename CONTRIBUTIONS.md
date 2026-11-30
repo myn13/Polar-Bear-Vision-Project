@@ -19,3 +19,13 @@
 | 6 | The result | Kavita
 | 7 | Where it fails | Cindy
 
+## Shizuka Takao
+- Built the initial MegaDescriptor Colab prototype.
+- Improved pipeline organization and documentation.
+- Extended baseline comparisons across 29 datasets.
+- Developed attention heatmaps for failure analysis
+
+## Cindy Zhang
+- Implemented learned attention layer.
+- Combined learned attention with MegaDescriptor to create video identification model.
+- Graphed results of learned attention model versus MegaDescriptor for analysis.
