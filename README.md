@@ -33,8 +33,15 @@ The research question is whether **learning how to combine the frames** (a tempo
 | Explore the data (counts, splits, leakage check, embeddings) | `notebooks/data_understanding.ipynb` | no | seconds |
 | Run the baseline and make the comparison chart | section 2 of `notebooks/preprocess_and_make_comparison.ipynb` | no | seconds |
 | Regenerate the splits and embeddings | section 1 of `notebooks/preprocess_and_make_comparison.ipynb` | yes | about 24 min on a laptop CPU, faster with a GPU |
-| Train the learned attention model (saves `models/temporal_attention_seed<N>.pt`) | `python -m core.train_attention --seed 0` (one run per seed; add `--device cuda` for a GPU) | no | about 1 min per seed on a laptop CPU |
-| Compare mean pooling and learned attention on validation | `python -m core.evaluate_attention` (every `models/temporal_attention_seed*.pt`) | no | seconds |
+| Train a model (saves `models/<model>_seed<N>.pt`) | `python -m core.train_attention --model self_attention --seed 0` (or `--model value_pooling` / `--model weights_only_attention`; add `--loss arcface --arcface-scale 16 --arcface-margin 0.5` for ArcFace; one run per seed, seeds 0-4; add `--device cuda` for a GPU) | no | about 1 min per seed on a laptop CPU |
+| Choose ArcFace's s and m on held-out training videos (validation untouched) | `python -m core.tune_attention`, then train with the printed command | no | about 35 min on a laptop CPU |
+| Compare mean pooling and self-attention on validation | `python -m core.evaluate_attention` (plain self-attention, seeds 0-4; `core/evaluate_test.py` and `notebooks/plotting_results.ipynb` pick the best seed from its output). For every trained model: add `--weights "models/*_seed*.pt" --out results/validation_comparison.csv` | no | seconds |
+| Test accuracy of the best self-attention seed vs mean pooling | `python -m core.evaluate_test` | no | seconds |
+| Report Figure 2 (t-SNE) and other result plots | `notebooks/plotting_results.ipynb` | no | about a minute |
+| Embeddings from the large model, MegaDescriptor-L-384 (for `--embeddings data/polarbear_embeddings_L384.npz --out models/L384/<name>_seed<N>.pt` in the commands above) | `python -m core.extract_large_embeddings` | yes | about 55 min on an RTX 2060 |
+| Report numbers: Table 1, Figure 1, effective frames, zoo-mate counts | `python report/compute_numbers.py`, then `python report/make_test_figure.py` | no | a few minutes |
+| Report Table 2: removing the highest- vs lowest-weighted frames | `python report/frame_removal_experiment.py` | no | about 3 min |
+| Report Table 3: frame weights vs value layer | `python report/ablation_experiment.py` | no | a few minutes |
 
 Run the commands from the repo folder. If `data/splits/*.csv` and `data/polarbear_embeddings.npz` already exist, `run_pipeline` skips preprocessing entirely, so **Run All** works without the dataset. To regenerate them, put the dataset in `data/PolarBearVidID/` and call `preprocess.run_pipeline(..., overwrite=True)`.
 
@@ -47,29 +54,39 @@ Polar-Bear-Vision-Project/
 ├── requirements.txt
 ├── core/                       main pipeline
 │   ├── preprocess.py           frames → splits + embeddings
+│   ├── extract_large_embeddings.py  the same frames through MegaDescriptor-L-384 (optional, GPU)
 │   ├── core_objective.py       baseline: video embeddings, Rank-1, comparison chart
-│   ├── learned_attention.py    learned attention model (self-attention over the frames)
-│   ├── train_attention.py      trains the learned attention model, saves its weights
-│   ├── evaluate_attention.py   mean pooling vs learned attention on validation
+│   ├── learned_attention.py    self-attention model (the original, Cindy's)
+│   ├── weights_only_attention.py  self-attention without the value layer (report, Table 3)
+│   ├── value_pooling.py        average pooling + a learned value layer (report, Table 3)
+│   ├── arcface.py              ArcFace loss: optional training loss for self-attention
+│   ├── train_attention.py      trains a model, saves its weights
+│   ├── tune_attention.py       chooses ArcFace's s and m on held-out training videos
+│   ├── evaluate_attention.py   mean pooling vs the trained models on validation
+│   ├── evaluate_test.py        best self-attention seed vs mean pooling on test
 │   └── logging_utils.py        colored console logger used by the scripts
 ├── experiments/                analyses of the baseline
-│   ├── heatmaps.py             which parts of each frame made a match
+│   ├── heatmaps.py             per-frame matching (and which parts of each frame made a match)
 │   ├── background_test.py      bear vs background: does the model use the enclosure?
-│   ├── layerwise.py            how much identity each backbone stage carries
-│   ├── two_bears.py            does a second bear in the crop cause mix-ups?
+│   ├── layerwise.py            video embeddings and same- vs other-camera similarities
 │   └── zoo_analysis.py         do the mistakes land on zoo-mates?
 ├── notebooks/
 │   ├── preprocess_and_make_comparison.ipynb   runs preprocess + baseline
 │   ├── data_understanding.ipynb               explores the splits and embeddings
-│   ├── experiments/                           one notebook per analysis
-│   └── archive/cs_117_project.ipynb           earlier self-contained Colab version
+│   ├── plotting_results.ipynb                 result plots, including the report's t-SNE (Figure 2)
+│   └── experiments/                           one notebook per analysis
+├── report/                 the final report (report.tex) and the scripts behind its numbers
+│   ├── compute_numbers.py          Table 1, effective frames, zoo-mate counts
+│   ├── make_test_figure.py         Figure 1 (test accuracy of every run)
+│   ├── frame_removal_experiment.py Table 2 (removing high- vs low-weighted frames)
+│   └── ablation_experiment.py      Table 3 (frame weights vs value layer)
 ├── data/
 │   ├── PolarBearVidID/     the dataset (you download it; gitignored)
 │   ├── splits/             train.csv, validation.csv, test.csv (one row per sampled frame)
 │   └── polarbear_embeddings.npz   28,620 × 768 embeddings + labels
-├── models/                 trained learned attention weights (gitignored)
+├── models/                 trained weights, models/L384/ for the large backbone (gitignored)
 ├── results/                comparison tables and charts
-└── docs/                   notes (MegaDescriptor, Swin Transformer) and TODO list
+└── docs/                   project proposal and notes (MegaDescriptor, Swin Transformer)
 ```
 
 ## Method
@@ -90,7 +107,11 @@ Polar-Bear-Vision-Project/
 7. For each test video, find the most similar training video (cosine similarity) and predict its bear. Report Rank-1 accuracy: the share of test videos whose most similar training video shows the same bear.
 8. Plot the result next to MegaDescriptor's reported results on other wildlife datasets.
 
-`learned_attention.py` (`VideoReIDModel`): a self-attention layer over the 20 frame embeddings of a video (every frame attends to every other frame), a learned layer, then the average over the frames, followed by a classifier over the 13 bears. `train_attention.py` trains it on the training videos only. `evaluate_attention.py` scores it like the baseline: cosine nearest neighbour on the video embedding, validation videos as queries, training videos as the gallery.
+**Learned temporal self-attention** (`VideoReIDModel` in `learned_attention.py`, the original model) replaces the average: every frame attends to every other frame (a 20 × 20 table), the frames are re-mapped by a learned value layer, then averaged. It is trained on the training videos only (`train_attention.py`: Adam, learning rate 0.001, batch 64, 40 epochs, seeds 0-4) and scored like the baseline: cosine nearest neighbour on the video embedding (`evaluate_attention.py` for validation, `report/compute_numbers.py` for validation and test).
+
+By default it is trained with cross-entropy over the 13 bears. `--loss arcface` (`arcface.py`) trains it for matching instead: the video embedding is made length 1 and must be closer to its own bear's learned direction than to any other by an angular margin, following Deng et al. (CVPR 2019), the loss MegaDescriptor itself was trained with. Its scale s = 16 and margin m = 0.5 were chosen on held-out training videos (`tune_attention.py`), never on validation or test.
+
+To find which part of self-attention changes the accuracy, each part is also trained on its own, with the same settings and cross-entropy: the frame weights without the value layer (`weights_only_attention.py`) and the value layer after plain averaging (`value_pooling.py`). Every experiment is repeated with MegaDescriptor-L-384 (`extract_large_embeddings.py`).
 
 ## Timeline
 
@@ -119,3 +140,7 @@ Polar-Bear-Vision-Project/
 ## References
 - **Model paper:** Čermák et al., "WildlifeDatasets: An open-source toolkit for animal re-identification", WACV 2024. https://arxiv.org/abs/2311.09118 ([PDF](https://arxiv.org/pdf/2311.09118); results by model size are in Table 5)
 - **Backbone paper:** Liu et al., "Swin Transformer: Hierarchical Vision Transformer using Shifted Windows", ICCV 2021. https://arxiv.org/abs/2103.14030
+- **ArcFace loss:** Deng, Guo, Xue & Zafeiriou, "ArcFace: Additive Angular Margin Loss for Deep Face Recognition", CVPR 2019. https://arxiv.org/abs/1801.07698
+- **Same idea for faces in video:** Yang et al., "Neural Aggregation Network for Video Face Recognition", CVPR 2017. https://arxiv.org/abs/1603.05474
+- **Same idea for image sets of people:** Liu, Yan & Ouyang, "Quality Aware Network for Set to Set Recognition", CVPR 2017. https://arxiv.org/abs/1704.03373
+- **Temporal pooling vs attention in video person re-ID:** Gao & Nevatia, "Revisiting Temporal Modeling for Video-based Person ReID", 2018. https://arxiv.org/abs/1805.02104 (on MARS, temporal attention and average pooling tie at 83.3% rank-1)

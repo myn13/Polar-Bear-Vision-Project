@@ -1,18 +1,21 @@
 """
-Extension result: mean pooling vs the learned attention model (Cindy's VideoReIDModel), on the
-validation videos.
+Mean pooling vs the trained models, on the validation videos.
 
-Loads the weights that train_attention.py saved and scores the model the same way as the baseline in
+Loads the weights that train_attention.py saved and scores each model the same way as the baseline in
 core_objective.py: validation videos are the queries, training videos the gallery, cosine nearest
-neighbour on the video embedding. The test split is never used.
+neighbour on the video embedding. The test split is never used here (test scores for the report:
+report/compute_numbers.py).
 
-A trained model depends on its random seed, so pass one weights file per seed: the summary gives the
-average and the lowest/highest over the runs, and a second file keeps every run's score. Mean pooling
-is not trained, so it has one score.
+Trained models depend on the random seed, so pass one weights file per seed: the summary gives each
+method's average and lowest/highest over its runs, and a second file keeps every run's score.
 
 Run from the repo folder:
-    python -m core.evaluate_attention                                  (every models/temporal_attention_seed*.pt)
-    python -m core.evaluate_attention --weights models/temporal_attention_seed0.pt
+    python -m core.evaluate_attention                                  (plain self-attention, seeds 0-4)
+    python -m core.evaluate_attention --weights "models/*_seed*.pt" --out results/validation_comparison.csv
+    python -m core.evaluate_attention --embeddings data/polarbear_embeddings_L384.npz \
+        --weights "models/L384/*_seed*.pt" --out results/attention_comparison_L384.csv
+The default output, results/attention_comparison_runs.csv, is what core/evaluate_test.py and
+notebooks/plotting_results.ipynb pick the best self-attention seed from.
 """
 
 import argparse
@@ -23,22 +26,52 @@ import pandas as pd
 import torch
 
 from core.core_objective import aggregate_video_embeddings, calculate_rank1_accuracy
-from core.learned_attention import VideoReIDModel
-from core.train_attention import load_video_features, score_on_validation
+from core.train_attention import MODELS, build_model, load_video_features, score_on_validation
+
+LABELS = {"self_attention": "Self-attention", "value_pooling": "Average pooling + value layer",
+          "weights_only_attention": "Self-attention without value layer"}
+DEFAULT_SETTINGS = {"loss": "classifier"}
 
 
 def load_model(weights, feature_dim, num_classes, device="cpu"):
-    """Cindy's model with the parameters that train_attention.py saved."""
-    model = VideoReIDModel(feature_dim=feature_dim, num_classes=num_classes)
-    model.load_state_dict(torch.load(weights, map_location=device))
-    return model.to(device)
+    """A trained model from the weights train_attention.py saved (used by core/evaluate_test.py and
+    notebooks/plotting_results.ipynb). load_model_with_settings also returns its name and settings."""
+    return load_model_with_settings(weights, feature_dim, num_classes, device)[2]
+
+
+def load_model_with_settings(weights, feature_dim, num_classes, device="cpu"):
+    """
+    A trained model from the weights train_attention.py saved. Newer files store their settings,
+    including the model name; older files are just the parameters (plain classifier), and the
+    model is recognized from the parameter names. Returns (model name, settings, model).
+    """
+    saved = torch.load(weights, map_location=device)
+    has_settings = "state_dict" in saved
+    state = saved["state_dict"] if has_settings else saved
+    settings = dict(DEFAULT_SETTINGS)
+    if has_settings:
+        settings.update({k: v for k, v in saved.items() if k not in ("state_dict", "model")})
+    names = [saved["model"]] if has_settings and "model" in saved else list(MODELS)
+    for name in names:
+        model = build_model(name, feature_dim, num_classes)
+        if set(model.state_dict()) == set(state):
+            model.load_state_dict(state)
+            return name, settings, model.to(device)
+    raise ValueError(f"{weights} does not match any model in train_attention.MODELS")
+
+
+def method_label(name, settings):
+    label = LABELS[name]
+    if settings["loss"] == "arcface":
+        label += f" + ArcFace (s={settings['arcface_scale']:g}, m={settings['arcface_margin']:g})"
+    return label
 
 
 def compare(embeddings_path, weights_paths, device="cpu"):
     """
-    Rank-1 on validation: mean pooling, and the learned attention model once per weights file (one per
-    seed). Returns (summary, runs): summary has one row per method, with the learned model's average and
-    lowest/highest over its runs; runs has one row per weights file.
+    Rank-1 on validation: mean pooling, and each trained model once per weights file (one per seed).
+    Returns (summary, runs): summary has one row per method, with a trained method's average and
+    lowest/highest over its runs; runs has one row per file.
     """
     mean_embs, mean_df = aggregate_video_embeddings(embeddings_path)
     n = int((mean_df["split"] == "validation").sum())
@@ -47,30 +80,34 @@ def compare(embeddings_path, weights_paths, device="cpu"):
     video_features, labels, video_df = load_video_features(embeddings_path)
     rows = []
     for weights in weights_paths:
-        model = load_model(weights, video_features.shape[-1], len(labels.unique()), device)
-        rows.append({"weights": weights, "rank1": score_on_validation(model, video_features, video_df, device)})
-    runs = pd.DataFrame(rows)
+        name, settings, model = load_model_with_settings(weights, video_features.shape[-1], len(labels.unique()), device)
+        acc = score_on_validation(model, video_features, video_df, device)
+        order = (list(LABELS).index(name), settings["loss"] == "arcface")
+        rows.append({"method": method_label(name, settings), "weights": weights, "rank1": acc, "order": order})
+    # fixed order: by model, then cross-entropy before ArcFace
+    runs = pd.DataFrame(rows).sort_values("order", kind="stable").drop(columns="order").reset_index(drop=True)
 
-    accs = runs["rank1"]
-    summary = pd.DataFrame([
-        {"method": "Mean pooling", "runs": 1, "rank1_pct": round(mean_acc, 2),
-         "lowest": round(mean_acc, 2), "highest": round(mean_acc, 2), "videos": n},
-        {"method": "Learned attention", "runs": len(accs), "rank1_pct": round(accs.mean(), 2),
-         "lowest": round(accs.min(), 2), "highest": round(accs.max(), 2), "videos": n},
-    ])
-    runs = runs.assign(rank1_pct=accs.round(2), correct=(accs * n / 100).round().astype(int),
+    summary = [{"method": "Mean pooling", "runs": 1, "rank1_pct": round(mean_acc, 2),
+                "lowest": round(mean_acc, 2), "highest": round(mean_acc, 2), "videos": n}]
+    for label in runs["method"].unique():
+        accs = runs.loc[runs["method"] == label, "rank1"]
+        summary.append({"method": label, "runs": len(accs), "rank1_pct": round(accs.mean(), 2),
+                        "lowest": round(accs.min(), 2), "highest": round(accs.max(), 2), "videos": n})
+
+    runs = runs.assign(rank1_pct=runs["rank1"].round(2),
+                       correct=(runs["rank1"] * n / 100).round().astype(int),
                        videos=n).drop(columns="rank1")
-    return summary, runs
+    return pd.DataFrame(summary), runs
 
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Compare mean pooling and the trained learned attention model on the validation videos "
+        description="Compare mean pooling and the trained models on the validation videos "
                     "(the test split is never used). Run from the repo folder: python -m core.evaluate_attention")
     parser.add_argument("--embeddings", default="data/polarbear_embeddings.npz", help="frame embeddings (default: %(default)s)")
     parser.add_argument("--weights", nargs="+", default=["models/temporal_attention_seed*.pt"],
                         help="one or more trained weights files, e.g. one per seed; a quoted pattern like "
-                             '"models/temporal_attention_seed*.pt" works in any shell (default: %(default)s)')
+                             '"models/*_seed*.pt" works in any shell (default: %(default)s)')
     parser.add_argument("--device", default="cpu", help='"cpu" or "cuda" (default: %(default)s)')
     parser.add_argument("--out", default="results/attention_comparison.csv",
                         help="where to save the summary table; every run's score goes next to it in *_runs.csv "
