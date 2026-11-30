@@ -6,6 +6,8 @@ We re-identify **individual polar bears from short video clips**: given a clip o
 
 The research question is whether **learning how to combine the frames** (a temporal attention model) beats simply averaging them.
 
+**Full report:** [docs/Full_report.pdf](docs/Full_report.pdf)
+
 ## Setup
 
 1. **Python environment.** The pipeline was last run with Python 3.13.
@@ -86,7 +88,7 @@ Polar-Bear-Vision-Project/
 │   └── polarbear_embeddings.npz   28,620 × 768 embeddings + labels
 ├── models/                 trained weights, models/L384/ for the large backbone (gitignored)
 ├── results/                comparison tables and charts
-└── docs/                   project proposal and notes (MegaDescriptor, Swin Transformer)
+└── docs/                   final report (Full_report.pdf), project proposal, notes (MegaDescriptor, Swin Transformer)
 ```
 
 ## Method
@@ -113,6 +115,47 @@ By default it is trained with cross-entropy over the 13 bears. `--loss arcface` 
 
 To find which part of self-attention changes the accuracy, each part is also trained on its own, with the same settings and cross-entropy: the frame weights without the value layer (`weights_only_attention.py`) and the value layer after plain averaging (`value_pooling.py`). Every experiment is repeated with MegaDescriptor-L-384 (`extract_large_embeddings.py`).
 
+## Results
+
+**Full report:** [docs/Full_report.pdf](docs/Full_report.pdf) (LaTeX source: [`report/report.tex`](report/report.tex)). The script behind each table and figure is listed in [How to run](#how-to-run).
+
+**Main result: learned self-attention is not reliably better than average pooling.** Rank-1 accuracy (%) on the 215 validation and 215 test videos. Trained models are the average of 5 seeds, with the lowest and highest seed in parentheses. *Frames used* is the effective number of frames the model relies on, out of 20.
+
+| Backbone | Method | Frames used | Validation | Test |
+|---|---|---|---|---|
+| MegaDescriptor-S-224 | Average pooling | 20 | 88.84 | 90.23 |
+| | Self-attention | 4.6 | 84.93 (82.3–87.0) | 87.72 (86.0–89.8) |
+| | Self-attention + ArcFace | 8.9 | 89.02 (87.0–90.7) | 90.33 (87.9–93.0) |
+| MegaDescriptor-L-384 | Average pooling | 20 | 90.70 | 92.56 |
+| | Self-attention | 4.0 | 91.91 (91.6–92.6) | 91.44 (88.8–93.0) |
+| | Self-attention + ArcFace | 10.1 | 91.35 (89.3–92.6) | 92.37 (91.2–94.0) |
+
+<img src="report/test_accuracy.png" alt="Test Rank-1 accuracy of every training run against average pooling" width="520">
+
+*Test accuracy of every training run (dots), the average of five seeds (tick), and average pooling (dashed line).*
+
+**What we found**
+
+- **Self-attention relies on only 4–5 of the 20 frames.** Its largest weight takes about half of the total, and all ten plain self-attention models classify the training videos with 100% accuracy, a form of overfitting. ArcFace spreads the weights over about twice as many frames and brings self-attention level with averaging, but not above it.
+- **The weights don't mark the frames that matter.** With S-224, removing the 5 highest-weighted frames (85% of the weight) lowers accuracy no more than removing 5 random frames (84.56% vs. 84.59%). A clear difference appears only when half of the frames are removed.
+- **The frame weights hurt; the value layer helps.** Testing each part of self-attention on its own, the learned frame weights are worse than averaging in every run, while the learned value layer is better. Average pooling followed by a trained value layer gives our best results (exploratory, planned after seeing the earlier test results):
+
+  | Test Rank-1 (%) | S-224 | L-384 |
+  |---|---|---|
+  | Average pooling | 90.23 | 92.56 |
+  | Self-attention (frame weights + value layer) | 87.72 | 91.44 |
+  | Frame weights only, trained alone | 81.77 | 84.84 |
+  | **Average pooling + value layer, trained alone** | **93.77** | **93.49** |
+
+- **A better backbone helps more than learning to combine frames.** Switching from S-224 to L-384 raises average pooling by 2.33 points on test.
+- **The model partly recognizes the scene, not only the bear.** Bears from the same zoo sit next to each other in the embedding space (11 of 13 bears' closest other bear is a zoo-mate), and 11 of average pooling's 24 validation mistakes are zoo-mates (2.6 expected by chance). With the bear hidden, the background alone identifies 72.09% of validation videos (bear only: 77.67%, full frames: 84.65%, using 5 frames per video). Because the enclosure and camera view are in every frame, averaging already keeps that information.
+
+<img src="report/tsne_video_embeddings.png" alt="t-SNE of the video embeddings of plain self-attention" width="520">
+
+*t-SNE of plain self-attention's video embeddings (S-224, seed 2). Colors are bears; pairs of shades of one hue share a zoo.*
+
+**Limitations.** The same 13 bears and enclosures appear in training and testing, so accuracy may be higher than for a bear filmed somewhere new. With 215 query videos, differences under about 2 percentage points are within the variation between seeds.
+
 ## Timeline
 
 | Task | Assigned to | Due | Status |
@@ -135,7 +178,7 @@ To find which part of self-attention changes the accuracy, each part is also tra
 | Run every command from a fresh clone | ? | TODO |
 | Add pinned versions to requirements.txt | ? | TODO |
 | Finalize code map | Everyone | TODO |
-| Create results section | Everyone | TODO |
+| Create results section | Everyone | Done |
 
 ## References
 - **Model paper:** Čermák et al., "WildlifeDatasets: An open-source toolkit for animal re-identification", WACV 2024. https://arxiv.org/abs/2311.09118 ([PDF](https://arxiv.org/pdf/2311.09118); results by model size are in Table 5)
