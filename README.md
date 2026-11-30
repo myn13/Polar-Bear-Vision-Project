@@ -107,8 +107,13 @@ Polar-Bear-Vision-Project/
 | Preprocess and split data | Kavita, Cindy | Done|
 | Train model | Shizuka | Done |
 | Test and graph results | Kavita, Cindy | Done |
-| Group analysis | Everyone | To do |
-
+| Group analysis | Everyone | Done |
+| Finalize CONTRIBUTIONS.md | Everyone | Todo |
+| Finalize README.md | Everyone | TODO |
+| Run every command from a fresh clone | ? | TODO |
+| Add pinned versions to requirements.txt | ? | TODO |
+| Finalize code map | Everyone | TODO |
+| Create results section | Everyone | TODO |
 
 ## References
 - **Model paper:** Čermák et al., "WildlifeDatasets: An open-source toolkit for animal re-identification", WACV 2024. https://arxiv.org/abs/2311.09118 ([PDF](https://arxiv.org/pdf/2311.09118); results by model size are in Table 5)
