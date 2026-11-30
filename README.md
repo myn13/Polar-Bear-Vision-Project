@@ -43,6 +43,7 @@ Run the commands from the repo folder. If `data/splits/*.csv` and `data/polarbea
 ```
 Polar-Bear-Vision-Project/
 ├── README.md
+├── CONTRIBUTIONS.md
 ├── requirements.txt
 ├── core/                       main pipeline
 │   ├── preprocess.py           frames → splits + embeddings
