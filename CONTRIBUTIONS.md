@@ -29,3 +29,8 @@
 - Implemented learned attention layer.
 - Combined learned attention with MegaDescriptor to create video identification model.
 - Graphed results of learned attention model versus MegaDescriptor for analysis.
+
+## My Nguyen
+- Preprocess data.
+- Implemented the performance of MegaDescriptor on polar bear data
+- Participated in finalizing the report
