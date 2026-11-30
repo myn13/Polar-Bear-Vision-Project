@@ -35,7 +35,7 @@ myenv
 # Layer-wise features (about 200 MB, regenerate with notebooks/experiments/layerwise_analysis.ipynb)
 data/layerwise_features.npz
 # Bear vs background embeddings (regenerate with background_test.version_embeddings)
-# data/background_masks.npz and data/animal_counts.csv are small and committed, so every copy uses the same masks
+# data/background_masks.npz is small and committed, so every copy uses the same masks
 data/background_embeddings.npz
 # Mask review sheets (large images, regenerate with notebooks/experiments/background_check.ipynb)
 results/background/mask_review/
