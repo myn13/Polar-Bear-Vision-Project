@@ -117,6 +117,13 @@ To find which part of self-attention changes the accuracy, each part is also tra
 
 ## Results
 
+**Summary of results**
+| Result | Produced by | Saved output |
+|---|---|---|
+| Examples that failed (1) | notebooks/experiments/attention_heatmaps.ipynb | TODO |
+| Examples that failed (2) | notebooks/experiments/attention_heatmaps.ipynb | TODO |
+| t-SNE Video Embeddings | notebooks/plotting_results.ipynb | report/tsne_video_embeddings.png |
+
 **Full report:** [docs/Full_report.pdf](docs/Full_report.pdf) (LaTeX source: [`report/report.tex`](report/report.tex)). The script behind each table and figure is listed in [How to run](#how-to-run).
 
 **Main result: learned self-attention is not reliably better than average pooling.** Rank-1 accuracy (%) on the 215 validation and 215 test videos. Trained models are the average of 5 seeds, with the lowest and highest seed in parentheses. *Frames used* is the effective number of frames the model relies on, out of 20.
@@ -152,7 +159,7 @@ To find which part of self-attention changes the accuracy, each part is also tra
 
 <img src="report/tsne_video_embeddings.png" alt="t-SNE of the video embeddings of plain self-attention" width="520">
 
-*t-SNE of plain self-attention's video embeddings (S-224, seed 2). Colors are bears; pairs of shades of one hue share a zoo.*
+*t-SNE of plain self-attention's video embeddings (S-224, seed 2). Colors are bears; pairs of shades of one hue share a zoo. Produced by running notebooks/plotting_results.ipynb*
 
 **Limitations.** The same 13 bears and enclosures appear in training and testing, so accuracy may be higher than for a bear filmed somewhere new. With 215 query videos, differences under about 2 percentage points are within the variation between seeds.
 
