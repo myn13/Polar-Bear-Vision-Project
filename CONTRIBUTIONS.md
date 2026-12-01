@@ -20,10 +20,9 @@
 | 7 | Where it fails | Cindy
 
 ## Shizuka Takao
-- Built the initial MegaDescriptor Colab prototype.
-- Improved pipeline organization and documentation.
-- Extended baseline comparisons across 29 datasets.
-- Developed attention heatmaps for failure analysis
+- Trained learned attention models across five seeds, implemented ArcFace loss, and conducted hyperparameter tuning
+- Conducted exploratory experiments to understand failures and why learned temporal attention didn't show much improvement
+- Responsible for "Part 3: What We Did" and drafted "Part 4: Results" of the presentation slides
 
 ## Cindy Zhang
 - Implemented learned attention layer.
