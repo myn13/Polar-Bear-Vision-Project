@@ -2,52 +2,13 @@
 
 CS 117 (Computer Vision), Team 9.
 
-We re-identify **individual polar bears from short video clips**: given a clip of a bear, say which of the 13 known bears it is. Each frame is turned into an embedding by a pretrained wildlife re-identification model (**MegaDescriptor-S-224**), the frames of each video are combined into one video embedding, and a test video is identified by finding the most similar training video.
+## 1. Summary
 
-The research question is whether **learning how to combine the frames** (a temporal attention model) beats simply averaging them.
+We re-identify individual polar bears from short video clips across 13 known bears using MegaDescriptor-S-224 frame embeddings matched via cosine similarity against training videos. To test whether learned temporal aggregation outperforms simple averaging, we compare uniform 20-frame mean pooling against a learned self-attention pooling model evaluated over 5 random seeds on 215 validation and 215 test videos. Our main finding is that learned self-attention is not reliably better than mean pooling, showing that selective frame weighting does not consistently beat uniform averaging across runs.
 
 **Full report:** [docs/Full_report.pdf](docs/Full_report.pdf)
 
-## Setup
-
-1. **Python environment.** The pipeline was last run with Python 3.13.
-
-   ```bash
-   python -m venv .venv
-   source .venv/bin/activate          # Windows: .venv\Scripts\activate
-   pip install -r requirements.txt
-   ```
-
-2. **Dataset (only needed to rerun preprocessing).** Download `PolarBearVidID.zip` (1.6 GB) from Zenodo (link below) and unzip it into `data/PolarBearVidID/`, so the images are at `data/PolarBearVidID/000/000C01T000F000.jpg` and so on. The zip has no top-level folder (it contains `000/`, `001/`, ... directly), so create `data/PolarBearVidID/` first and unzip into it.
-
-## Data
-
-- **Dataset:** PolarBearVidID on Zenodo: https://zenodo.org/records/7564529
-  - Dataset paper: Zuerl et al., "PolarBearVidID: A Video-based Re-Identification Benchmark Dataset for Polar Bears", *Animals* 13(5), 2023. https://doi.org/10.3390/ani13050801
-- **Frame embeddings** polarbear_embeddings.npz
-- **Model weights:** MegaDescriptor-S-224 on Hugging Face: https://huggingface.co/BVRA/MegaDescriptor-S-224
-- **Trained learned attention weights** (5 seeds: `temporal_attention_seed0.pt` to `temporal_attention_seed4.pt`) on Google Drive: https://drive.google.com/drive/folders/1jL_ygEsEwQ_Scr9zLEIoHD-070TPRBFM?usp=sharing. Put them in `models/`, then run `python -m core.evaluate_attention`.
-
-## How to run
-
-| Goal | What to run | Needs dataset? | Time |
-|---|---|---|---|
-| Explore the data (counts, splits, leakage check, embeddings) | `notebooks/data_understanding.ipynb` | no | seconds |
-| Run the baseline and make the comparison chart | section 2 of `notebooks/preprocess_and_make_comparison.ipynb` | no | seconds |
-| Regenerate the splits and embeddings | section 1 of `notebooks/preprocess_and_make_comparison.ipynb` | yes | about 24 min on a laptop CPU, faster with a GPU |
-| Train a model (saves `models/<model>_seed<N>.pt`) | `python -m core.train_attention --model self_attention --seed 0` (or `--model value_pooling` / `--model weights_only_attention`; add `--loss arcface --arcface-scale 16 --arcface-margin 0.5` for ArcFace; one run per seed, seeds 0-4; add `--device cuda` for a GPU) | no | about 1 min per seed on a laptop CPU |
-| Choose ArcFace's s and m on held-out training videos (validation untouched) | `python -m core.tune_attention`, then train with the printed command | no | about 35 min on a laptop CPU |
-| Compare mean pooling and self-attention on validation | `python -m core.evaluate_attention` (plain self-attention, seeds 0-4; `core/evaluate_test.py` and `notebooks/plotting_results.ipynb` pick the best seed from its output). For every trained model: add `--weights "models/*_seed*.pt" --out results/validation_comparison.csv` | no | seconds |
-| Test accuracy of the best self-attention seed vs mean pooling | `python -m core.evaluate_test` | no | seconds |
-| Report Figure 2 (t-SNE) and other result plots | `notebooks/plotting_results.ipynb` | no | about a minute |
-| Embeddings from the large model, MegaDescriptor-L-384 (for `--embeddings data/polarbear_embeddings_L384.npz --out models/L384/<name>_seed<N>.pt` in the commands above) | `python -m core.extract_large_embeddings` | yes | about 55 min on an RTX 2060 |
-| Report numbers: Table 1, Figure 1, effective frames, zoo-mate counts | `python report/compute_numbers.py`, then `python report/make_test_figure.py` | no | a few minutes |
-| Report Table 2: removing the highest- vs lowest-weighted frames | `python report/frame_removal_experiment.py` | no | about 3 min |
-| Report Table 3: frame weights vs value layer | `python report/ablation_experiment.py` | no | a few minutes |
-
-Run the commands from the repo folder. If `data/splits/*.csv` and `data/polarbear_embeddings.npz` already exist, `run_pipeline` skips preprocessing entirely, so **Run All** works without the dataset. To regenerate them, put the dataset in `data/PolarBearVidID/` and call `preprocess.run_pipeline(..., overwrite=True)`.
-
-### Project layout
+## 2. Code map
 
 ```
 Polar-Bear-Vision-Project/
@@ -91,31 +52,47 @@ Polar-Bear-Vision-Project/
 └── docs/                   final report (Full_report.pdf), project proposal, notes (MegaDescriptor, Swin Transformer)
 ```
 
-## Method
+## 3. Borrowed code, models, and data.
 
-**Data.** PolarBearVidID has 13 individual polar bears (housed in six zoos), 1,431 video sequences and 138,363 frames, at 12.5 frames per second and at most 100 frames per sequence. Filenames look like `000C01T038F005.jpg`: bear `000`, `C01` (probably camera), `T038` (probably track), frame `F005`. A video sequence is everything before the `F`, e.g. `000C01T038`.
+- Dataset: PolarBearVidID Dataset — https://zenodo.org/records/7564529 (Paper: https://doi.org/10.3390/ani13050801)
+- Model: MegaDescriptor-S-224 - https://huggingface.co/BVRA/MegaDescriptor-S-224
+- Tutorials: https://medium.com/biased-algorithms/temporal-attention-for-video-understanding-ca6fa7c09409
+- AI Tool Assistance:
 
-`preprocess.py` (`run_pipeline`):
+## 4. Setup and experiments.
+  
+### Setup
 
-1. Find every frame and read the bear, video and frame number from its filename.
-2. Keep **20 evenly spaced frames** per video (138,363 → 28,620 frames).
-3. Split the **videos** 70 / 15 / 15 into train / validation / test (1,001 / 215 / 215 videos), stratified by bear. All frames of a video stay in one split, so the model is never tested on a video it has seen.
-4. Save the splits to `data/splits/`.
-5. Run every sampled frame through frozen MegaDescriptor-S-224 (Swin-Small, 224 × 224 input) to get a 768-number embedding, and save them to `data/polarbear_embeddings.npz`.
+1. **Python environment.** The pipeline was last run with Python 3.13.
 
-`core_objective.py` (baseline):
+   ```bash
+   python -m venv .venv
+   source .venv/bin/activate          # Windows: .venv\Scripts\activate
+   pip install -r requirements.txt
+   ```
 
-6. Average each video's 20 frame embeddings into one video embedding.
-7. For each test video, find the most similar training video (cosine similarity) and predict its bear. Report Rank-1 accuracy: the share of test videos whose most similar training video shows the same bear.
-8. Plot the result next to MegaDescriptor's reported results on other wildlife datasets.
+2. **Dataset (only needed to rerun preprocessing).** Download `PolarBearVidID.zip` (1.6 GB) from Zenodo (link below) and unzip it into `data/PolarBearVidID/`, so the images are at `data/PolarBearVidID/000/000C01T000F000.jpg` and so on. The zip has no top-level folder (it contains `000/`, `001/`, ... directly), so create `data/PolarBearVidID/` first and unzip into it.
 
-**Learned temporal self-attention** (`VideoReIDModel` in `learned_attention.py`, the original model) replaces the average: every frame attends to every other frame (a 20 × 20 table), the frames are re-mapped by a learned value layer, then averaged. It is trained on the training videos only (`train_attention.py`: Adam, learning rate 0.001, batch 64, 40 epochs, seeds 0-4) and scored like the baseline: cosine nearest neighbour on the video embedding (`evaluate_attention.py` for validation, `report/compute_numbers.py` for validation and test).
+### Experiments
 
-By default it is trained with cross-entropy over the 13 bears. `--loss arcface` (`arcface.py`) trains it for matching instead: the video embedding is made length 1 and must be closer to its own bear's learned direction than to any other by an angular margin, following Deng et al. (CVPR 2019), the loss MegaDescriptor itself was trained with. Its scale s = 16 and margin m = 0.5 were chosen on held-out training videos (`tune_attention.py`), never on validation or test.
+| Goal | What to run | Needs dataset? | Time |
+|---|---|---|---|
+| Explore the data (counts, splits, leakage check, embeddings) | `notebooks/data_understanding.ipynb` | no | seconds |
+| Run the baseline and make the comparison chart | section 2 of `notebooks/preprocess_and_make_comparison.ipynb` | no | seconds |
+| Regenerate the splits and embeddings | section 1 of `notebooks/preprocess_and_make_comparison.ipynb` | yes | about 24 min on a laptop CPU, faster with a GPU |
+| Train a model (saves `models/<model>_seed<N>.pt`) | `python -m core.train_attention --model self_attention --seed 0` (or `--model value_pooling` / `--model weights_only_attention`; add `--loss arcface --arcface-scale 16 --arcface-margin 0.5` for ArcFace; one run per seed, seeds 0-4; add `--device cuda` for a GPU) | no | about 1 min per seed on a laptop CPU |
+| Choose ArcFace's s and m on held-out training videos (validation untouched) | `python -m core.tune_attention`, then train with the printed command | no | about 35 min on a laptop CPU |
+| Compare mean pooling and self-attention on validation | `python -m core.evaluate_attention` (plain self-attention, seeds 0-4; `core/evaluate_test.py` and `notebooks/plotting_results.ipynb` pick the best seed from its output). For every trained model: add `--weights "models/*_seed*.pt" --out results/validation_comparison.csv` | no | seconds |
+| Test accuracy of the best self-attention seed vs mean pooling | `python -m core.evaluate_test` | no | seconds |
+| Report Figure 2 (t-SNE) and other result plots | `notebooks/plotting_results.ipynb` | no | about a minute |
+| Embeddings from the large model, MegaDescriptor-L-384 (for `--embeddings data/polarbear_embeddings_L384.npz --out models/L384/<name>_seed<N>.pt` in the commands above) | `python -m core.extract_large_embeddings` | yes | about 55 min on an RTX 2060 |
+| Report numbers: Table 1, Figure 1, effective frames, zoo-mate counts | `python report/compute_numbers.py`, then `python report/make_test_figure.py` | no | a few minutes |
+| Report Table 2: removing the highest- vs lowest-weighted frames | `python report/frame_removal_experiment.py` | no | about 3 min |
+| Report Table 3: frame weights vs value layer | `python report/ablation_experiment.py` | no | a few minutes |
 
-To find which part of self-attention changes the accuracy, each part is also trained on its own, with the same settings and cross-entropy: the frame weights without the value layer (`weights_only_attention.py`) and the value layer after plain averaging (`value_pooling.py`). Every experiment is repeated with MegaDescriptor-L-384 (`extract_large_embeddings.py`).
+Run the commands from the repo folder. If `data/splits/*.csv` and `data/polarbear_embeddings.npz` already exist, `run_pipeline` skips preprocessing entirely, so **Run All** works without the dataset. To regenerate them, put the dataset in `data/PolarBearVidID/` and call `preprocess.run_pipeline(..., overwrite=True)`.
 
-## Results
+## 5. Results. 
 
 **Summary of results**
 | Result | Produced by | Saved output |
@@ -162,6 +139,45 @@ To find which part of self-attention changes the accuracy, each part is also tra
 *t-SNE of plain self-attention's video embeddings (S-224, seed 2). Colors are bears; pairs of shades of one hue share a zoo. Produced by running notebooks/plotting_results.ipynb*
 
 **Limitations.** The same 13 bears and enclosures appear in training and testing, so accuracy may be higher than for a bear filmed somewhere new. With 215 query videos, differences under about 2 percentage points are within the variation between seeds.
+
+
+
+
+
+
+## Data
+
+- **Dataset:** PolarBearVidID on Zenodo: https://zenodo.org/records/7564529
+  - Dataset paper: Zuerl et al., "PolarBearVidID: A Video-based Re-Identification Benchmark Dataset for Polar Bears", *Animals* 13(5), 2023. https://doi.org/10.3390/ani13050801
+- **Frame embeddings** polarbear_embeddings.npz
+- **Model weights:** MegaDescriptor-S-224 on Hugging Face: https://huggingface.co/BVRA/MegaDescriptor-S-224
+- **Trained learned attention weights** (5 seeds: `temporal_attention_seed0.pt` to `temporal_attention_seed4.pt`) on Google Drive: https://drive.google.com/drive/folders/1jL_ygEsEwQ_Scr9zLEIoHD-070TPRBFM?usp=sharing. Put them in `models/`, then run `python -m core.evaluate_attention`.
+
+
+## Method
+
+**Data.** PolarBearVidID has 13 individual polar bears (housed in six zoos), 1,431 video sequences and 138,363 frames, at 12.5 frames per second and at most 100 frames per sequence. Filenames look like `000C01T038F005.jpg`: bear `000`, `C01` (probably camera), `T038` (probably track), frame `F005`. A video sequence is everything before the `F`, e.g. `000C01T038`.
+
+`preprocess.py` (`run_pipeline`):
+
+1. Find every frame and read the bear, video and frame number from its filename.
+2. Keep **20 evenly spaced frames** per video (138,363 → 28,620 frames).
+3. Split the **videos** 70 / 15 / 15 into train / validation / test (1,001 / 215 / 215 videos), stratified by bear. All frames of a video stay in one split, so the model is never tested on a video it has seen.
+4. Save the splits to `data/splits/`.
+5. Run every sampled frame through frozen MegaDescriptor-S-224 (Swin-Small, 224 × 224 input) to get a 768-number embedding, and save them to `data/polarbear_embeddings.npz`.
+
+`core_objective.py` (baseline):
+
+6. Average each video's 20 frame embeddings into one video embedding.
+7. For each test video, find the most similar training video (cosine similarity) and predict its bear. Report Rank-1 accuracy: the share of test videos whose most similar training video shows the same bear.
+8. Plot the result next to MegaDescriptor's reported results on other wildlife datasets.
+
+**Learned temporal self-attention** (`VideoReIDModel` in `learned_attention.py`, the original model) replaces the average: every frame attends to every other frame (a 20 × 20 table), the frames are re-mapped by a learned value layer, then averaged. It is trained on the training videos only (`train_attention.py`: Adam, learning rate 0.001, batch 64, 40 epochs, seeds 0-4) and scored like the baseline: cosine nearest neighbour on the video embedding (`evaluate_attention.py` for validation, `report/compute_numbers.py` for validation and test).
+
+By default it is trained with cross-entropy over the 13 bears. `--loss arcface` (`arcface.py`) trains it for matching instead: the video embedding is made length 1 and must be closer to its own bear's learned direction than to any other by an angular margin, following Deng et al. (CVPR 2019), the loss MegaDescriptor itself was trained with. Its scale s = 16 and margin m = 0.5 were chosen on held-out training videos (`tune_attention.py`), never on validation or test.
+
+To find which part of self-attention changes the accuracy, each part is also trained on its own, with the same settings and cross-entropy: the frame weights without the value layer (`weights_only_attention.py`) and the value layer after plain averaging (`value_pooling.py`). Every experiment is repeated with MegaDescriptor-L-384 (`extract_large_embeddings.py`).
+
 
 ## Timeline
 
