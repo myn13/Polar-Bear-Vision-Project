@@ -17,10 +17,10 @@ import pandas as pd
 import torch
 
 sys.path.insert(0, os.getcwd())
-from core.core_objective import calculate_rank1_accuracy  # noqa: E402
-from core.evaluate_attention import load_model_with_settings as load_model, method_label  # noqa: E402
-from core.logging_utils import get_logger  # noqa: E402
-from core.train_attention import load_video_features, score_rank1  # noqa: E402
+from src.core.core_objective import calculate_rank1_accuracy  # noqa: E402
+from src.core.evaluate_attention import load_model_with_settings as load_model, method_label  # noqa: E402
+from src.core.logging_utils import get_logger  # noqa: E402
+from src.core.train_attention import load_video_features, score_rank1  # noqa: E402
 
 get_logger("core.core_objective").setLevel("WARNING")
 torch.set_grad_enabled(False)
@@ -58,7 +58,7 @@ def main():
                          "eff_frames": float((1 / (w ** 2).sum(dim=1)).mean()),
                          "top_w": float(w.max(dim=1).values.mean())})
         if bb == "S224":
-            zoo_counts(feats, df, load_model(f"{folder}/temporal_attention_seed2.pt", 768, 13)[2].eval())
+            zoo_counts(feats, df, load_model(f"{folder}/temporal_attention_seed0.pt", 768, 13)[2].eval())
 
     runs = pd.DataFrame(rows)
     runs.to_csv("report/val_test_runs.csv", index=False)
