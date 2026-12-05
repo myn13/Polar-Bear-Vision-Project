@@ -25,8 +25,8 @@ import torch
 import torch.nn.functional as F
 
 sys.path.insert(0, os.getcwd())
-from core.evaluate_attention import load_model_with_settings as load_model  # noqa: E402
-from core.train_attention import load_video_features  # noqa: E402
+from src.core.evaluate_attention import load_model_with_settings as load_model  # noqa: E402
+from src.core.train_attention import load_video_features  # noqa: E402
 
 torch.set_grad_enabled(False)
 BACKBONES = [("S224", "data/polarbear_embeddings.npz", "models"),
