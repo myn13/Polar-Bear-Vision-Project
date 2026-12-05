@@ -15,7 +15,7 @@ video of any other bear (positive = correct match, larger = more confident).
 
 From the repo folder:
     python report/frame_removal_experiment.py
-Writes report/frame_removal_runs.csv (one row per backbone, seed, k, removal and scorer).
+Writes results/frame_removal_runs.csv (one row per backbone, seed, k, removal and scorer).
 """
 import os
 import sys
@@ -88,7 +88,8 @@ def main():
     runs = pd.DataFrame(rows)
     # random: average the draws first, so every seed counts once
     runs = runs.groupby(["bb", "seed", "k", "removed", "scorer"], as_index=False, sort=False).mean()
-    runs.to_csv("report/frame_removal_runs.csv", index=False)
+    os.makedirs("results", exist_ok=True)
+    runs.to_csv("results/frame_removal_runs.csv", index=False)
     pd.set_option("display.width", 200)
     for scorer in ["model", "mean pooling"]:
         for value in ["rank1", "margin"]:

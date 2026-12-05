@@ -6,7 +6,7 @@ effective number of frames and the largest frame weight (Section 3.2), and the z
 Needs the trained weights in models/ and models/L384/, and data/polarbear_embeddings_L384.npz.
 Run from the repo folder:
     python report/compute_numbers.py
-Writes report/val_test_runs.csv (one row per trained model, used by make_test_figure.py).
+Writes results/val_test_runs.csv (one row per trained model, used by make_test_figure.py).
 """
 import glob
 import os
@@ -61,7 +61,8 @@ def main():
             zoo_counts(feats, df, load_model(f"{folder}/temporal_attention_seed2.pt", 768, 13)[2].eval())
 
     runs = pd.DataFrame(rows)
-    runs.to_csv("report/val_test_runs.csv", index=False)
+    os.makedirs("results", exist_ok=True)
+    runs.to_csv("results/val_test_runs.csv", index=False)
     pd.set_option("display.width", 250)
     print(runs.groupby(["bb", "method"], sort=False).agg(
         val=("val", "mean"), val_lo=("val", "min"), val_hi=("val", "max"), test=("test", "mean"),

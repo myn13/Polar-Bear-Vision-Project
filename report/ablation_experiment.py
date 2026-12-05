@@ -4,12 +4,12 @@ each trained on its own from scratch (report, Table 2).
 
 Models trained on their own (same settings as self-attention: Adam, lr 0.001, batch 64, 40 epochs,
 cross-entropy, seeds 0-4), for example:
-    python -m core.train_attention --model weights_only_attention --seed 0      (core/weights_only_attention.py)
-    python -m core.train_attention --model value_pooling --seed 0               (core/value_pooling.py)
+    python -m src.core.train_attention --model weights_only_attention --seed 0  (src/core/weights_only_attention.py)
+    python -m src.core.train_attention --model value_pooling --seed 0           (src/core/value_pooling.py)
     add --embeddings data/polarbear_embeddings_L384.npz --out models/L384/<name>_seed0.pt for L-384
 Then, from the repo folder:
     python report/ablation_experiment.py
-Writes report/ablation_runs.csv (one row per model and seed).
+Writes results/ablation_runs.csv (one row per model and seed).
 """
 import os
 import sys
@@ -85,7 +85,8 @@ def main():
                          **{s: score_rank1(untrained, feats, df, s) for s in SPLITS}})
 
     runs = pd.DataFrame(rows)
-    runs.to_csv("report/ablation_runs.csv", index=False)
+    os.makedirs("results", exist_ok=True)
+    runs.to_csv("results/ablation_runs.csv", index=False)
     pd.set_option("display.width", 220)
     summary = runs.groupby(["bb", "method"], sort=False).agg(
         val=("validation", "mean"), val_lo=("validation", "min"), val_hi=("validation", "max"),

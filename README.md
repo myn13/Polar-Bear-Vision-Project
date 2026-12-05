@@ -49,7 +49,7 @@ Polar-Bear-Vision-Project/
 │   ├── splits/             train.csv, validation.csv, test.csv (one row per sampled frame)
 │   └── polarbear_embeddings.npz   28,620 × 768 embeddings + labels
 ├── models/                 trained weights, models/L384/ for the large backbone (gitignored)
-├── results/                comparison tables and charts
+├── results/                saved outputs behind every reported result
 ├── third_party/            borrowed code
 │   ├── learned_attention.py         learned temporal attention model
 └── docs/                   final report (Full_report.pdf), project proposal, notes (MegaDescriptor, Swin Transformer)
@@ -86,15 +86,15 @@ Polar-Bear-Vision-Project/
 |---|---|---|---|
 | Explore the data (counts, splits, leakage check, embeddings) | `src/notebooks/data_understanding.ipynb` | yes | about 24 min on a laptop CPU, faster with a GPU |
 | Run the baseline and make the comparison chart | `src/notebooks/preprocess_and_make_comparison.ipynb` | no | seconds |
-| Train a model (saves `models/<model>_seed<N>.pt`) | `python -m src.core.train_attention --model self_attention --seed 0` (or `--model value_pooling` / `--model weights_only_attention`; add `--loss arcface --arcface-scale 16 --arcface-margin 0.5` for ArcFace; one run per seed, seeds 0-4; add `--device cuda` for a GPU) | no | about 1 min per seed on a laptop CPU |
+| Extract MegaDescriptor-L-384 embeddings (writes `data/polarbear_embeddings_L384.npz`, required for `L384` training and `report/` scripts) | `python -m src.core.extract_large_embeddings` | yes | about 55 min on an RTX 2060 |
 | Choose ArcFace's s and m on held-out training videos (validation untouched) | `python -m src.core.tune_attention`, then train with the printed command | no | about 35 min on a laptop CPU |
-| Compare mean pooling and self-attention on validation | `python -m src.core.evaluate_attention` (plain self-attention, seeds 0-4; `src/core/evaluate_test.py` and `src/notebooks/plotting_results.ipynb` pick the best seed from its output). For every trained model: add `--weights "models/*_seed*.pt" --out results/validation_comparison.csv` | no | seconds |
-| Test accuracy of the best self-attention seed vs mean pooling | `python -m src.core.evaluate_test` | no | seconds |
-| Report Figure 2 (t-SNE) and other result plots | `src/notebooks/plotting_results.ipynb` | no | about a minute |
-| Embeddings from the large model, MegaDescriptor-L-384 (for `--embeddings data/polarbear_embeddings_L384.npz --out models/L384/<name>_seed<N>.pt` in the commands above) | `python -m src.core.extract_large_embeddings` | yes | about 55 min on an RTX 2060 |
-| Report numbers: Table 1, Figure 1, effective frames, zoo-mate counts | `python report/compute_numbers.py`, then `python report/make_test_figure.py` | no | a few minutes |
-| Report Table 2: removing the highest- vs lowest-weighted frames | `python report/frame_removal_experiment.py` | no | about 3 min |
-| Report Table 3: frame weights vs value layer | `python report/ablation_experiment.py` | no | a few minutes |
+| Train models for seeds `0–4` (note: `--model self_attention` saves `temporal_attention_seed<N>.pt`; `weights_only_attention` and `value_pooling` use their own names) | `for s in 0 1 2 3 4; do python -m src.core.train_attention --model self_attention --seed $s; done` (repeat with `--model weights_only_attention` / `--model value_pooling`; add `--loss arcface --arcface-scale 16 --arcface-margin 0.5` for ArcFace; for `L384`, add `--embeddings data/polarbear_embeddings_L384.npz --out models/L384/<prefix>_seed${s}.pt` where `<prefix>` is `temporal_attention`, `weights_only_attention`, or `value_pooling`; add `--device cuda` for a GPU) | no (`L384` needs `polarbear_embeddings_L384.npz`) | ~15–50s per seed on a laptop CPU |
+| Compare mean pooling and self-attention on validation (writes `results/attention_comparison_runs.csv`) | `python -m src.core.evaluate_attention` (plain self-attention, seeds 0–4; `src/core/evaluate_test.py` and `src/notebooks/plotting_results.ipynb` pick the best seed from this). For every trained model: add `--weights "models/*_seed*.pt" --out results/validation_comparison.csv` | no | seconds |
+| Test accuracy of the best self-attention seed vs mean pooling (writes `results/test_attention_comparison.csv`; requires `evaluate_attention`) | `python -m src.core.evaluate_test` | no | seconds |
+| Report Figure 2 (t-SNE) and other result plots (requires `evaluate_attention` and `evaluate_test` outputs) | `src/notebooks/plotting_results.ipynb` | no | about a minute |
+| Report numbers: Table 1, Figure 1, effective frames, zoo-mate counts (requires `L384` embeddings + trained `models/` and `models/L384/` checkpoints) | `python report/compute_numbers.py`, then `python report/make_test_figure.py` | no (needs `L384` embeddings) | ~1 min |
+| Report Table 2: removing the highest- vs lowest-weighted frames (requires `L384` embeddings + `temporal_attention_seed{0..4}.pt` in `models/` and `models/L384/`) | `python report/frame_removal_experiment.py` | no (needs `L384` embeddings) | ~1–2 min |
+| Report Table 3: frame weights vs value layer (requires `L384` embeddings + `temporal_attention`, `weights_only_attention`, and `value_pooling` seeds `0–4` in `models/` and `models/L384/`) | `python report/ablation_experiment.py` | no (needs `L384` embeddings) | ~30 sec |
 
 Run the commands from the repo folder. If `data/splits/*.csv` and `data/polarbear_embeddings.npz` already exist, `run_pipeline` skips preprocessing entirely, so **Run All** works without the dataset. To regenerate them, put the dataset in `data/PolarBearVidID/` and call `preprocess.run_pipeline(..., overwrite=True)`.
 
@@ -103,12 +103,14 @@ Run the commands from the repo folder. If `data/splits/*.csv` and `data/polarbea
 **Summary of results**
 | Result | Produced by | Saved output |
 |---|---|---|
-| Baseline Rank-1 vs. 29 wildlife datasets | src/notebooks/preprocess_and_make_comparison.ipynb | results/core_comparison_chart.png |
-| Examples that failed (1) | src/notebooks/experiments/attention_heatmaps.ipynb | TODO |
-| Examples that failed (2) | src/notebooks/experiments/attention_heatmaps.ipynb | TODO |
-| t-SNE Video Embeddings | notebooks/plotting_results.ipynb | report/tsne_video_embeddings.png |
+| Baseline Rank-1 vs. 29 wildlife datasets | `src/notebooks/preprocess_and_make_comparison.ipynb` | `results/baseline_rank1_vs_29_wildlife_datasets.png`, `results/core_comparison_table.csv` |
+| Report Table 1 (validation & test Rank-1, effective frames, zoo-mate counts) | `report/compute_numbers.py` | `results/val_test_runs.csv` |
+| Report Figure 1 (test Rank-1 accuracy of every run) | `report/make_test_figure.py` | `results/test_accuracy.png`, `results/test_accuracy.pdf` |
+| Report Table 2 (removing highest- vs. lowest-weighted frames) | `report/frame_removal_experiment.py` | `results/frame_removal_runs.csv` |
+| Report Table 3 (ablation: frame weights vs. value layer) | `report/ablation_experiment.py` | `results/ablation_runs.csv` |
+| Report Figure 2 (t-SNE Video Embeddings) | `src/notebooks/plotting_results.ipynb` | `results/tsne_video_embeddings.png` |
 
-**Full report:** [docs/Full_report.pdf](docs/Full_report.pdf) (LaTeX source: [`report/report.tex`](report/report.tex)). The script behind each table and figure is listed in [How to run](#how-to-run).
+**Full report:** [docs/Full_report.pdf](docs/Full_report.pdf) (LaTeX source: [`report/report.tex`](report/report.tex)). The script behind each table and figure is listed in [Experiments](#experiments).
 
 **Main result: learned self-attention is not reliably better than average pooling.** Rank-1 accuracy (%) on the 215 validation and 215 test videos. Trained models are the average of 5 seeds, with the lowest and highest seed in parentheses. *Frames used* is the effective number of frames the model relies on, out of 20.
 
@@ -121,7 +123,7 @@ Run the commands from the repo folder. If `data/splits/*.csv` and `data/polarbea
 | | Self-attention | 4.0 | 91.91 (91.6–92.6) | 91.44 (88.8–93.0) |
 | | Self-attention + ArcFace | 10.1 | 91.35 (89.3–92.6) | 92.37 (91.2–94.0) |
 
-<img src="report/test_accuracy.png" alt="Test Rank-1 accuracy of every training run against average pooling" width="520">
+<img src="results/test_accuracy.png" alt="Test Rank-1 accuracy of every training run against average pooling" width="520">
 
 *Test accuracy of every training run (dots), the average of five seeds (tick), and average pooling (dashed line).*
 
@@ -141,9 +143,9 @@ Run the commands from the repo folder. If `data/splits/*.csv` and `data/polarbea
 - **A better backbone helps more than learning to combine frames.** Switching from S-224 to L-384 raises average pooling by 2.33 points on test.
 - **The model partly recognizes the scene, not only the bear.** Bears from the same zoo sit next to each other in the embedding space (11 of 13 bears' closest other bear is a zoo-mate), and 11 of average pooling's 24 validation mistakes are zoo-mates (2.6 expected by chance). With the bear hidden, the background alone identifies 72.09% of validation videos (bear only: 77.67%, full frames: 84.65%, using 5 frames per video). Because the enclosure and camera view are in every frame, averaging already keeps that information.
 
-<img src="report/tsne_video_embeddings.png" alt="t-SNE of the video embeddings of plain self-attention" width="520">
+<img src="results/tsne_video_embeddings.png" alt="t-SNE of the video embeddings of plain self-attention" width="520">
 
-*t-SNE of plain self-attention's video embeddings (S-224, seed 2). Colors are bears; pairs of shades of one hue share a zoo. Produced by running notebooks/plotting_results.ipynb*
+*t-SNE of plain self-attention's video embeddings (S-224, seed 2). Colors are bears; pairs of shades of one hue share a zoo. Produced by running src/notebooks/plotting_results.ipynb*
 
 **Limitations.** The same 13 bears and enclosures appear in training and testing, so accuracy may be higher than for a bear filmed somewhere new. With 215 query videos, differences under about 2 percentage points are within the variation between seeds.
 

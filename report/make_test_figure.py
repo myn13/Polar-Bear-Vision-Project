@@ -1,12 +1,13 @@
 """Figure: test Rank-1 of every training run (seed) against average pooling, one panel per backbone.
-Reads report/val_test_runs.csv (one row per trained model). Run from the repo folder:
+Reads results/val_test_runs.csv (one row per trained model). Run from the repo folder:
     python report/make_test_figure.py
-Writes report/test_accuracy.pdf and .png (Figure 1).
+Writes results/test_accuracy.pdf and .png (Figure 1).
 """
+import os
 import matplotlib.pyplot as plt
 import pandas as pd
 
-runs = pd.read_csv("report/val_test_runs.csv")
+runs = pd.read_csv("results/val_test_runs.csv")
 AVERAGE_POOLING = {"S224": 90.23, "L384": 92.56}  # test Rank-1, no training (Table 1)
 COLORS = {"S224": "#257de0", "L384": "#f47230"}
 TITLES = {"S224": "MegaDescriptor-S-224", "L384": "MegaDescriptor-L-384"}
@@ -55,5 +56,6 @@ handles = [plt.Line2D([], [], color="#666666", marker="o", ms=3.8, alpha=0.5, me
 fig.legend(handles=handles, loc="lower center", ncol=3, frameon=False, fontsize=6.5, handletextpad=0.3,
            columnspacing=1.2, bbox_to_anchor=(0.55, 0.0))
 fig.tight_layout(pad=0.3, rect=(0, 0.06, 0.95, 1))
-fig.savefig("report/test_accuracy.pdf")
-fig.savefig("report/test_accuracy.png", dpi=300)
+os.makedirs("results", exist_ok=True)
+fig.savefig("results/test_accuracy.pdf")
+fig.savefig("results/test_accuracy.png", dpi=300)
