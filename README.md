@@ -84,9 +84,8 @@ Polar-Bear-Vision-Project/
 
 | Goal | What to run | Needs dataset? | Time |
 |---|---|---|---|
-| Explore the data (counts, splits, leakage check, embeddings) | `src/notebooks/data_understanding.ipynb` | no | seconds |
-| Run the baseline and make the comparison chart | section 2 of `src/notebooks/preprocess_and_make_comparison.ipynb` | no | seconds |
-| Regenerate the splits and embeddings | section 1 of `src/notebooks/preprocess_and_make_comparison.ipynb` | yes | about 24 min on a laptop CPU, faster with a GPU |
+| Explore the data (counts, splits, leakage check, embeddings) | `src/notebooks/data_understanding.ipynb` | yes | about 24 min on a laptop CPU, faster with a GPU |
+| Run the baseline and make the comparison chart | `src/notebooks/preprocess_and_make_comparison.ipynb` | no | seconds |
 | Train a model (saves `models/<model>_seed<N>.pt`) | `python -m src.core.train_attention --model self_attention --seed 0` (or `--model value_pooling` / `--model weights_only_attention`; add `--loss arcface --arcface-scale 16 --arcface-margin 0.5` for ArcFace; one run per seed, seeds 0-4; add `--device cuda` for a GPU) | no | about 1 min per seed on a laptop CPU |
 | Choose ArcFace's s and m on held-out training videos (validation untouched) | `python -m src.core.tune_attention`, then train with the printed command | no | about 35 min on a laptop CPU |
 | Compare mean pooling and self-attention on validation | `python -m src.core.evaluate_attention` (plain self-attention, seeds 0-4; `src/core/evaluate_test.py` and `src/notebooks/plotting_results.ipynb` pick the best seed from its output). For every trained model: add `--weights "models/*_seed*.pt" --out results/validation_comparison.csv` | no | seconds |
