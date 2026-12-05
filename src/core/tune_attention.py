@@ -7,12 +7,12 @@ Choose ArcFace's scale s and margin m for self-attention WITHOUT using the valid
    same way as the baseline.
 3. Pick the combination with the best average held-out Rank-1 (on a tie: the better worst seed, then
    the first in the grid). Then train it on all 1,001 training videos with the printed
-   python -m core.train_attention command (one run per seed). The report's choice: s = 16, m = 0.5.
+   python -m src.core.train_attention command (one run per seed). The report's choice: s = 16, m = 0.5.
 
 Validation and test videos are never used here. Every run is saved to results/attention_tuning_arcface.csv.
 
 Run from the repo folder:
-    python -m core.tune_attention
+    python -m src.core.tune_attention
 """
 
 import argparse
@@ -22,9 +22,9 @@ import os
 import numpy as np
 import pandas as pd
 
-from core.core_objective import calculate_rank1_accuracy
-from core.logging_utils import get_logger
-from core.train_attention import load_video_features, score_rank1, train_model
+from .core_objective import calculate_rank1_accuracy
+from .logging_utils import get_logger
+from .train_attention import load_video_features, score_rank1, train_model
 
 # Grid fixed before seeing any result
 ARCFACE_SCALES = [16, 32, 64]
@@ -35,7 +35,7 @@ HELDOUT_SHARE = 0.2
 SETTINGS = [{"model_name": "self_attention", "loss": "arcface", "arcface_scale": s, "arcface_margin": m}
             for s, m in itertools.product(ARCFACE_SCALES, ARCFACE_MARGINS)]
 
-# How each setting is passed to python -m core.train_attention
+# How each setting is passed to python -m src.core.train_attention
 FLAGS = {"model_name": "--model", "loss": "--loss", "arcface_scale": "--arcface-scale",
          "arcface_margin": "--arcface-margin"}
 
@@ -72,7 +72,7 @@ def main():
     parser.add_argument("--device", default="cpu", help='"cpu" or "cuda" (default: %(default)s)')
     args = parser.parse_args()
 
-    get_logger("core.core_objective").setLevel("WARNING")  # one line per run below instead of the Rank-1 log
+    get_logger(".core_objective").setLevel("WARNING")  # one line per run below instead of the Rank-1 log
     video_features, labels, video_df = load_video_features()
     df = heldout_split(video_df)
     counts = df["split"].value_counts()
@@ -100,7 +100,7 @@ def main():
     command = " ".join(f"{FLAGS[k]} {v:g}" if isinstance(v, float) else f"{FLAGS[k]} {v}"
                        for k, v in {"model_name": "self_attention", **best}.items())
     print(f"Best: {describe(best)} (held-out Rank-1 {table['heldout_rank1'].max():.2f}%; mean pooling {mean_acc:.2f}%)")
-    print(f"Next: python -m core.train_attention {command} --seed 0")
+    print(f"Next: python -m src.core.train_attention {command} --seed 0")
 
 
 if __name__ == "__main__":

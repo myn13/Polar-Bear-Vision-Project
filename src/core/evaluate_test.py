@@ -2,9 +2,9 @@ import os
 import pandas as pd
 import torch
 
-from core.core_objective import aggregate_video_embeddings, calculate_rank1_accuracy
-from core.evaluate_attention import load_model
-from core.train_attention import load_video_features
+from .core_objective import aggregate_video_embeddings, calculate_rank1_accuracy
+from .evaluate_attention import load_model
+from .train_attention import load_video_features
 
 
 def main():

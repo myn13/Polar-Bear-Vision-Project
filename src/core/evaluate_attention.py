@@ -10,9 +10,9 @@ Trained models depend on the random seed, so pass one weights file per seed: the
 method's average and lowest/highest over its runs, and a second file keeps every run's score.
 
 Run from the repo folder:
-    python -m core.evaluate_attention                                  (plain self-attention, seeds 0-4)
-    python -m core.evaluate_attention --weights "models/*_seed*.pt" --out results/validation_comparison.csv
-    python -m core.evaluate_attention --embeddings data/polarbear_embeddings_L384.npz \
+    python -m src.core.evaluate_attention                                  (plain self-attention, seeds 0-4)
+    python -m src.core.evaluate_attention --weights "models/*_seed*.pt" --out results/validation_comparison.csv
+    python -m src.core.evaluate_attention --embeddings data/polarbear_embeddings_L384.npz \
         --weights "models/L384/*_seed*.pt" --out results/attention_comparison_L384.csv
 The default output, results/attention_comparison_runs.csv, is what core/evaluate_test.py and
 notebooks/plotting_results.ipynb pick the best self-attention seed from.
@@ -25,8 +25,8 @@ import os
 import pandas as pd
 import torch
 
-from core.core_objective import aggregate_video_embeddings, calculate_rank1_accuracy
-from core.train_attention import MODELS, build_model, load_video_features, score_on_validation
+from .core_objective import aggregate_video_embeddings, calculate_rank1_accuracy
+from .train_attention import MODELS, build_model, load_video_features, score_on_validation
 
 LABELS = {"self_attention": "Self-attention", "value_pooling": "Average pooling + value layer",
           "weights_only_attention": "Self-attention without value layer"}
@@ -103,7 +103,7 @@ def compare(embeddings_path, weights_paths, device="cpu"):
 def main():
     parser = argparse.ArgumentParser(
         description="Compare mean pooling and the trained models on the validation videos "
-                    "(the test split is never used). Run from the repo folder: python -m core.evaluate_attention")
+                    "(the test split is never used). Run from the repo folder: python -m src.core.evaluate_attention")
     parser.add_argument("--embeddings", default="data/polarbear_embeddings.npz", help="frame embeddings (default: %(default)s)")
     parser.add_argument("--weights", nargs="+", default=["models/temporal_attention_seed*.pt"],
                         help="one or more trained weights files, e.g. one per seed; a quoted pattern like "
@@ -119,7 +119,7 @@ def main():
         found = sorted(glob.glob(w)) if any(c in w for c in "*?[") else [w]
         missing = [p for p in found if not os.path.exists(p)]
         if not found or missing:
-            parser.error(f"no weights at {w}; train first with: python -m core.train_attention")
+            parser.error(f"no weights at {w}; train first with: python -m src.core.train_attention")
         weights += [p for p in found if p not in weights]
 
     summary, runs = compare(args.embeddings, weights, args.device)

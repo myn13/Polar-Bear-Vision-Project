@@ -7,11 +7,11 @@ import torch.optim as optim
 import numpy as np
 import pandas as pd
 
-from core.learned_attention import VideoReIDModel  # original self-attention model / from Cindy's code
-from core.value_pooling import ValuePoolingModel  # average pooling + value layer, trained on its own
-from core.weights_only_attention import WeightsOnlyAttentionModel  # self-attention without the value layer
-from core.arcface import ArcFaceHead
-from core.core_objective import calculate_rank1_accuracy
+from .learned_attention import VideoReIDModel  # original self-attention model / from Cindy's code
+from .value_pooling import ValuePoolingModel  # average pooling + value layer, trained on its own
+from .weights_only_attention import WeightsOnlyAttentionModel  # self-attention without the value layer
+from .arcface import ArcFaceHead
+from .core_objective import calculate_rank1_accuracy
 
 # The models --model can train, and the file name each one's weights are saved under
 MODELS = {"self_attention": VideoReIDModel, "value_pooling": ValuePoolingModel,
@@ -126,7 +126,7 @@ def main():
     parser = argparse.ArgumentParser(
         description="Train a model on the training videos, then score it on validation "
                     "(validation videos are the queries, training videos the gallery; the test split is never used). "
-                    "Run from the repo folder: python -m core.train_attention")
+                    "Run from the repo folder: python -m src.core.train_attention")
     parser.add_argument("--model", choices=list(MODELS), default="self_attention",
                         help="self_attention: Cindy's model; value_pooling: average pooling + a learned value layer; "
                              "weights_only_attention: self-attention without the value layer (default: %(default)s)")
@@ -140,7 +140,7 @@ def main():
                         help="classifier: plain cross-entropy over the bears; arcface: train for matching "
                              "(Deng et al., CVPR 2019) (default: %(default)s)")
     parser.add_argument("--arcface-scale", type=float, default=64.0,
-                        help="ArcFace scale s; choose it with python -m core.tune_attention (report: 16) (default: %(default)s)")
+                        help="ArcFace scale s; choose it with python -m src.core.tune_attention (report: 16) (default: %(default)s)")
     parser.add_argument("--arcface-margin", type=float, default=0.5,
                         help="ArcFace margin m in radians; choose it the same way (report: 0.5) (default: %(default)s)")
     parser.add_argument("--out", default=None,

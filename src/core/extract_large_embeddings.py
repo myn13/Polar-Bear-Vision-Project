@@ -8,7 +8,7 @@ ratio, normalize to -1..1, its extract_and_save_embeddings function), except the
 384 x 384 input. Model card: https://huggingface.co/BVRA/MegaDescriptor-L-384
 
 Run from the repo folder (needs the dataset in data/PolarBearVidID/; a GPU makes it much faster):
-    python -m core.extract_large_embeddings
+    python -m src.core.extract_large_embeddings
 """
 
 import argparse
@@ -20,7 +20,7 @@ import timm
 import torch
 import torchvision.transforms as T
 
-from core.preprocess import extract_and_save_embeddings
+from .preprocess import extract_and_save_embeddings
 
 MODEL = "hf-hub:BVRA/MegaDescriptor-L-384"
 IMAGE_SIZE = 384
