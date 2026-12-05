@@ -15,29 +15,30 @@ Polar-Bear-Vision-Project/
 ├── README.md
 ├── CONTRIBUTIONS.md
 ├── requirements.txt
-├── core/                       main pipeline
-│   ├── preprocess.py           frames → splits + embeddings
-│   ├── extract_large_embeddings.py  the same frames through MegaDescriptor-L-384 (optional, GPU)
-│   ├── core_objective.py       baseline: video embeddings, Rank-1, comparison chart
-│   ├── learned_attention.py    self-attention model (the original, Cindy's)
-│   ├── weights_only_attention.py  self-attention without the value layer (report, Table 3)
-│   ├── value_pooling.py        average pooling + a learned value layer (report, Table 3)
-│   ├── arcface.py              ArcFace loss: optional training loss for self-attention
-│   ├── train_attention.py      trains a model, saves its weights
-│   ├── tune_attention.py       chooses ArcFace's s and m on held-out training videos
-│   ├── evaluate_attention.py   mean pooling vs the trained models on validation
-│   ├── evaluate_test.py        best self-attention seed vs mean pooling on test
-│   └── logging_utils.py        colored console logger used by the scripts
-├── experiments/                analyses of the baseline
-│   ├── heatmaps.py             per-frame matching (and which parts of each frame made a match)
-│   ├── background_test.py      bear vs background: does the model use the enclosure?
-│   ├── layerwise.py            video embeddings and same- vs other-camera similarities
-│   └── zoo_analysis.py         do the mistakes land on zoo-mates?
-├── notebooks/
-│   ├── preprocess_and_make_comparison.ipynb   runs preprocess + baseline
-│   ├── data_understanding.ipynb               explores the splits and embeddings
-│   ├── plotting_results.ipynb                 result plots, including the report's t-SNE (Figure 2)
-│   └── experiments/                           one notebook per analysis
+├── src/
+│   ├── core/                       main pipeline
+│   │   ├── preprocess.py           frames → splits + embeddings
+│   │   ├── extract_large_embeddings.py  the same frames through MegaDescriptor-L-384 (optional, GPU)
+│   │   ├── core_objective.py       baseline: video embeddings, Rank-1, comparison chart
+│   │   ├── learned_attention.py    self-attention model (the original, Cindy's)
+│   │   ├── weights_only_attention.py  self-attention without the value layer (report, Table 3)
+│   │   ├── value_pooling.py        average pooling + a learned value layer (report, Table 3)
+│   │   ├── arcface.py              ArcFace loss: optional training loss for self-attention
+│   │   ├── train_attention.py      trains a model, saves its weights
+│   │   ├── tune_attention.py       chooses ArcFace's s and m on held-out training videos
+│   │   ├── evaluate_attention.py   mean pooling vs the trained models on validation
+│   │   ├── evaluate_test.py        best self-attention seed vs mean pooling on test
+│   │   └── logging_utils.py        colored console logger used by the scripts
+│   ├── experiments/                analyses of the baseline
+│   │   ├── heatmaps.py             per-frame matching (and which parts of each frame made a match)
+│   │   ├── background_test.py      bear vs background: does the model use the enclosure?
+│   │   ├── layerwise.py            video embeddings and same- vs other-camera similarities
+│   │   └── zoo_analysis.py         do the mistakes land on zoo-mates?
+│   ├── notebooks/
+│   │   ├── preprocess_and_make_comparison.ipynb   runs preprocess + baseline
+│   │   ├── data_understanding.ipynb               explores the splits and embeddings
+│   │   ├── plotting_results.ipynb                 result plots, including the report's t-SNE (Figure 2)
+│   │   └── experiments/                           one notebook per analysis in src/experiments/
 ├── report/                 the final report (report.tex) and the scripts behind its numbers
 │   ├── compute_numbers.py          Table 1, effective frames, zoo-mate counts
 │   ├── make_test_figure.py         Figure 1 (test accuracy of every run)
@@ -61,7 +62,7 @@ Polar-Bear-Vision-Project/
 - **Library & Tutorials:**
   - `timm` (`pytorch-image-models`) — https://github.com/huggingface/pytorch-image-models (used to load the Hugging Face MegaDescriptor backbones).
   - Temporal Attention Tutorial — https://medium.com/biased-algorithms/temporal-attention-for-video-understanding-ca6fa7c09409 (referenced for temporal attention design).
-- **Modified Borrowed Code / Fork Status:** None; all preprocessing, splitting, pooling, training, and evaluation scripts in `core/`, `experiments/`, and `report/` were written by our team.
+- **Modified Borrowed Code / Fork Status:** None; all preprocessing, splitting, pooling, training, and evaluation scripts in `src/core/`, `src/experiments/`, and `report/` were written by our team.
 - **AI Tool Assistance:** Used AI assistance (Gemini / Claude) to help draft and debug helper functions, experiment scripts, and documentation.
 
 ## 4. Setup and experiments
@@ -81,15 +82,15 @@ Polar-Bear-Vision-Project/
 
 | Goal | What to run | Needs dataset? | Time |
 |---|---|---|---|
-| Explore the data (counts, splits, leakage check, embeddings) | `notebooks/data_understanding.ipynb` | no | seconds |
-| Run the baseline and make the comparison chart | section 2 of `notebooks/preprocess_and_make_comparison.ipynb` | no | seconds |
-| Regenerate the splits and embeddings | section 1 of `notebooks/preprocess_and_make_comparison.ipynb` | yes | about 24 min on a laptop CPU, faster with a GPU |
-| Train a model (saves `models/<model>_seed<N>.pt`) | `python -m core.train_attention --model self_attention --seed 0` (or `--model value_pooling` / `--model weights_only_attention`; add `--loss arcface --arcface-scale 16 --arcface-margin 0.5` for ArcFace; one run per seed, seeds 0-4; add `--device cuda` for a GPU) | no | about 1 min per seed on a laptop CPU |
-| Choose ArcFace's s and m on held-out training videos (validation untouched) | `python -m core.tune_attention`, then train with the printed command | no | about 35 min on a laptop CPU |
-| Compare mean pooling and self-attention on validation | `python -m core.evaluate_attention` (plain self-attention, seeds 0-4; `core/evaluate_test.py` and `notebooks/plotting_results.ipynb` pick the best seed from its output). For every trained model: add `--weights "models/*_seed*.pt" --out results/validation_comparison.csv` | no | seconds |
-| Test accuracy of the best self-attention seed vs mean pooling | `python -m core.evaluate_test` | no | seconds |
-| Report Figure 2 (t-SNE) and other result plots | `notebooks/plotting_results.ipynb` | no | about a minute |
-| Embeddings from the large model, MegaDescriptor-L-384 (for `--embeddings data/polarbear_embeddings_L384.npz --out models/L384/<name>_seed<N>.pt` in the commands above) | `python -m core.extract_large_embeddings` | yes | about 55 min on an RTX 2060 |
+| Explore the data (counts, splits, leakage check, embeddings) | `src/notebooks/data_understanding.ipynb` | no | seconds |
+| Run the baseline and make the comparison chart | section 2 of `src/notebooks/preprocess_and_make_comparison.ipynb` | no | seconds |
+| Regenerate the splits and embeddings | section 1 of `src/notebooks/preprocess_and_make_comparison.ipynb` | yes | about 24 min on a laptop CPU, faster with a GPU |
+| Train a model (saves `models/<model>_seed<N>.pt`) | `python -m src.core.train_attention --model self_attention --seed 0` (or `--model value_pooling` / `--model weights_only_attention`; add `--loss arcface --arcface-scale 16 --arcface-margin 0.5` for ArcFace; one run per seed, seeds 0-4; add `--device cuda` for a GPU) | no | about 1 min per seed on a laptop CPU |
+| Choose ArcFace's s and m on held-out training videos (validation untouched) | `python -m src.core.tune_attention`, then train with the printed command | no | about 35 min on a laptop CPU |
+| Compare mean pooling and self-attention on validation | `python -m src.core.evaluate_attention` (plain self-attention, seeds 0-4; `src/core/evaluate_test.py` and `src/notebooks/plotting_results.ipynb` pick the best seed from its output). For every trained model: add `--weights "models/*_seed*.pt" --out results/validation_comparison.csv` | no | seconds |
+| Test accuracy of the best self-attention seed vs mean pooling | `python -m src.core.evaluate_test` | no | seconds |
+| Report Figure 2 (t-SNE) and other result plots | `src/notebooks/plotting_results.ipynb` | no | about a minute |
+| Embeddings from the large model, MegaDescriptor-L-384 (for `--embeddings data/polarbear_embeddings_L384.npz --out models/L384/<name>_seed<N>.pt` in the commands above) | `python -m src.core.extract_large_embeddings` | yes | about 55 min on an RTX 2060 |
 | Report numbers: Table 1, Figure 1, effective frames, zoo-mate counts | `python report/compute_numbers.py`, then `python report/make_test_figure.py` | no | a few minutes |
 | Report Table 2: removing the highest- vs lowest-weighted frames | `python report/frame_removal_experiment.py` | no | about 3 min |
 | Report Table 3: frame weights vs value layer | `python report/ablation_experiment.py` | no | a few minutes |
@@ -148,7 +149,7 @@ Run the commands from the repo folder. If `data/splits/*.csv` and `data/polarbea
 
 ## 6. Method
 
-### Data & Preprocessing (`core/preprocess.py`)
+### Data & Preprocessing (`src/core/preprocess.py`)
 
 PolarBearVidID contains **13 individual polar bears** housed across six zoos, totaling **1,431 video sequences** and **138,363 frames** recorded at 12.5 fps (up to 100 frames per sequence). Filenames encode metadata such as `000C01T038F005.jpg` (bear `000`, camera `C01`, tracklet `T038`, frame `F005`), where everything before `F` defines a unique video sequence (`000C01T038`).
 
@@ -159,17 +160,17 @@ PolarBearVidID contains **13 individual polar bears** housed across six zoos, to
 4. Save split manifests to `data/splits/` (`train.csv`, `validation.csv`, `test.csv`).
 5. Extract 768-D embeddings for every sampled frame using frozen `MegaDescriptor-S-224` (Swin-Small, `224 × 224` input) and save them to `data/polarbear_embeddings.npz`.
 
-### Baseline (`core/core_objective.py`)
+### Baseline (`src/core/core_objective.py`)
 
 1. Average each video's 20 frame embeddings element-wise into a single video embedding (**mean pooling**).
 2. Match each test/validation video to its nearest training video via **cosine similarity** and report **Rank-1 accuracy** (the percentage of query videos whose top-1 match shows the same bear).
 3. Benchmark PolarBearVidID Rank-1 accuracy against MegaDescriptor's published scores across 29 other wildlife datasets.
 
-### Learned Temporal Self-Attention & Ablations (`core/learned_attention.py`, `core/train_attention.py`)
+### Learned Temporal Self-Attention & Ablations (`src/core/learned_attention.py`, `src/core/train_attention.py`)
 
 * **Self-Attention (`VideoReIDModel`):** Replaces uniform averaging with pairwise frame self-attention (`20 × 20` attention matrix) followed by a learned value projection and pooling. Trained on training videos only (`Adam`, `lr = 0.001`, `batch_size = 64`, `40` epochs, seeds `0–4`) and evaluated identically via cosine nearest-neighbor matching (`evaluate_attention.py`, `report/compute_numbers.py`).
-* **Training Objectives:** Trained either with standard 13-way **Cross-Entropy** or **ArcFace** (`core/arcface.py`), which L2-normalizes video embeddings and enforces an angular margin ($s = 16$, $m = 0.5$, tuned strictly on held-out training videos in `core/tune_attention.py`).
-* **Component Ablations:** To isolate which component drives performance, we train frame weights without a value layer (`core/weights_only_attention.py`) and a learned value layer after uniform mean pooling (`core/value_pooling.py`). All experiments are repeated on `MegaDescriptor-L-384` embeddings (`core/extract_large_embeddings.py`).
+* **Training Objectives:** Trained either with standard 13-way **Cross-Entropy** or **ArcFace** (`core/arcface.py`), which L2-normalizes video embeddings and enforces an angular margin ($s = 16$, $m = 0.5$, tuned strictly on held-out training videos in `src/core/tune_attention.py`).
+* **Component Ablations:** To isolate which component drives performance, we train frame weights without a value layer (`src/core/weights_only_attention.py`) and a learned value layer after uniform mean pooling (`src/core/value_pooling.py`). All experiments are repeated on `MegaDescriptor-L-384` embeddings (`src/core/extract_large_embeddings.py`).
 
 
 ## 7. Timeline
