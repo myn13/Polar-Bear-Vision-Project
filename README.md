@@ -54,13 +54,18 @@ Polar-Bear-Vision-Project/
 
 ## 3. Borrowed code, models, and data.
 
-- Dataset: PolarBearVidID Dataset — https://zenodo.org/records/7564529 (Paper: https://doi.org/10.3390/ani13050801)
-- Model: MegaDescriptor-S-224 - https://huggingface.co/BVRA/MegaDescriptor-S-224
-- Tutorials: https://medium.com/biased-algorithms/temporal-attention-for-video-understanding-ca6fa7c09409
-- AI Tool Assistance:
+- **Dataset:** PolarBearVidID on Zenodo — https://zenodo.org/records/7564529 (Paper: Zuerl et al., *Animals* 13(5), 2023, https://doi.org/10.3390/ani13050801). Used as the video re-identification dataset of 1,431 sequences across 13 polar bears.
+- **Pretrained Models:**
+  - `BVRA/MegaDescriptor-S-224` — https://huggingface.co/BVRA/MegaDescriptor-S-224 (used as our primary frozen feature extractor).
+  - `BVRA/MegaDescriptor-L-384` — https://huggingface.co/BVRA/MegaDescriptor-L-384 (used to extract higher-capacity comparison embeddings).
+- **Library & Tutorials:**
+  - `timm` (`pytorch-image-models`) — https://github.com/huggingface/pytorch-image-models (used to load the Hugging Face MegaDescriptor backbones).
+  - Temporal Attention Tutorial — https://medium.com/biased-algorithms/temporal-attention-for-video-understanding-ca6fa7c09409 (referenced for temporal attention design).
+- **Modified Borrowed Code / Fork Status:** None; all preprocessing, splitting, pooling, training, and evaluation scripts in `core/`, `experiments/`, and `report/` were written by our team.
+- **AI Tool Assistance:** Used AI assistance (Gemini / Claude) to help draft and debug helper functions, experiment scripts, and documentation.
 
-## 4. Setup and experiments.
-  
+## 4. Setup and experiments
+
 ### Setup
 
 1. **Python environment.** The pipeline was last run with Python 3.13.
@@ -69,7 +74,6 @@ Polar-Bear-Vision-Project/
    python -m venv .venv
    source .venv/bin/activate          # Windows: .venv\Scripts\activate
    pip install -r requirements.txt
-   ```
 
 2. **Dataset (only needed to rerun preprocessing).** Download `PolarBearVidID.zip` (1.6 GB) from Zenodo (link below) and unzip it into `data/PolarBearVidID/`, so the images are at `data/PolarBearVidID/000/000C01T000F000.jpg` and so on. The zip has no top-level folder (it contains `000/`, `001/`, ... directly), so create `data/PolarBearVidID/` first and unzip into it.
 
@@ -97,6 +101,7 @@ Run the commands from the repo folder. If `data/splits/*.csv` and `data/polarbea
 **Summary of results**
 | Result | Produced by | Saved output |
 |---|---|---|
+| Baseline Rank-1 vs. 29 wildlife datasets | notebooks/preprocess_and_make_comparison.ipynb | results/baseline_rank1_vs_29_wildlife_datasets.png |
 | Examples that failed (1) | notebooks/experiments/attention_heatmaps.ipynb | TODO |
 | Examples that failed (2) | notebooks/experiments/attention_heatmaps.ipynb | TODO |
 | t-SNE Video Embeddings | notebooks/plotting_results.ipynb | report/tsne_video_embeddings.png |
@@ -141,45 +146,33 @@ Run the commands from the repo folder. If `data/splits/*.csv` and `data/polarbea
 **Limitations.** The same 13 bears and enclosures appear in training and testing, so accuracy may be higher than for a bear filmed somewhere new. With 215 query videos, differences under about 2 percentage points are within the variation between seeds.
 
 
+## 6. Method
+
+### Data & Preprocessing (`core/preprocess.py`)
+
+PolarBearVidID contains **13 individual polar bears** housed across six zoos, totaling **1,431 video sequences** and **138,363 frames** recorded at 12.5 fps (up to 100 frames per sequence). Filenames encode metadata such as `000C01T038F005.jpg` (bear `000`, camera `C01`, tracklet `T038`, frame `F005`), where everything before `F` defines a unique video sequence (`000C01T038`).
+
+`run_pipeline` executes five steps:
+1. Parse bear ID, sequence ID, and frame index from every filename.
+2. Sample **20 evenly spaced frames** per sequence (`138,363 → 28,620` frames).
+3. Stratify by bear and split **videos** `70 / 15 / 15` into train / validation / test (`1,001 / 215 / 215` videos), keeping all frames of a video in the same split to prevent data leakage.
+4. Save split manifests to `data/splits/` (`train.csv`, `validation.csv`, `test.csv`).
+5. Extract 768-D embeddings for every sampled frame using frozen `MegaDescriptor-S-224` (Swin-Small, `224 × 224` input) and save them to `data/polarbear_embeddings.npz`.
+
+### Baseline (`core/core_objective.py`)
+
+1. Average each video's 20 frame embeddings element-wise into a single video embedding (**mean pooling**).
+2. Match each test/validation video to its nearest training video via **cosine similarity** and report **Rank-1 accuracy** (the percentage of query videos whose top-1 match shows the same bear).
+3. Benchmark PolarBearVidID Rank-1 accuracy against MegaDescriptor's published scores across 29 other wildlife datasets.
+
+### Learned Temporal Self-Attention & Ablations (`core/learned_attention.py`, `core/train_attention.py`)
+
+* **Self-Attention (`VideoReIDModel`):** Replaces uniform averaging with pairwise frame self-attention (`20 × 20` attention matrix) followed by a learned value projection and pooling. Trained on training videos only (`Adam`, `lr = 0.001`, `batch_size = 64`, `40` epochs, seeds `0–4`) and evaluated identically via cosine nearest-neighbor matching (`evaluate_attention.py`, `report/compute_numbers.py`).
+* **Training Objectives:** Trained either with standard 13-way **Cross-Entropy** or **ArcFace** (`core/arcface.py`), which L2-normalizes video embeddings and enforces an angular margin ($s = 16$, $m = 0.5$, tuned strictly on held-out training videos in `core/tune_attention.py`).
+* **Component Ablations:** To isolate which component drives performance, we train frame weights without a value layer (`core/weights_only_attention.py`) and a learned value layer after uniform mean pooling (`core/value_pooling.py`). All experiments are repeated on `MegaDescriptor-L-384` embeddings (`core/extract_large_embeddings.py`).
 
 
-
-
-## Data
-
-- **Dataset:** PolarBearVidID on Zenodo: https://zenodo.org/records/7564529
-  - Dataset paper: Zuerl et al., "PolarBearVidID: A Video-based Re-Identification Benchmark Dataset for Polar Bears", *Animals* 13(5), 2023. https://doi.org/10.3390/ani13050801
-- **Frame embeddings** polarbear_embeddings.npz
-- **Model weights:** MegaDescriptor-S-224 on Hugging Face: https://huggingface.co/BVRA/MegaDescriptor-S-224
-- **Trained learned attention weights** (5 seeds: `temporal_attention_seed0.pt` to `temporal_attention_seed4.pt`) on Google Drive: https://drive.google.com/drive/folders/1jL_ygEsEwQ_Scr9zLEIoHD-070TPRBFM?usp=sharing. Put them in `models/`, then run `python -m core.evaluate_attention`.
-
-
-## Method
-
-**Data.** PolarBearVidID has 13 individual polar bears (housed in six zoos), 1,431 video sequences and 138,363 frames, at 12.5 frames per second and at most 100 frames per sequence. Filenames look like `000C01T038F005.jpg`: bear `000`, `C01` (probably camera), `T038` (probably track), frame `F005`. A video sequence is everything before the `F`, e.g. `000C01T038`.
-
-`preprocess.py` (`run_pipeline`):
-
-1. Find every frame and read the bear, video and frame number from its filename.
-2. Keep **20 evenly spaced frames** per video (138,363 → 28,620 frames).
-3. Split the **videos** 70 / 15 / 15 into train / validation / test (1,001 / 215 / 215 videos), stratified by bear. All frames of a video stay in one split, so the model is never tested on a video it has seen.
-4. Save the splits to `data/splits/`.
-5. Run every sampled frame through frozen MegaDescriptor-S-224 (Swin-Small, 224 × 224 input) to get a 768-number embedding, and save them to `data/polarbear_embeddings.npz`.
-
-`core_objective.py` (baseline):
-
-6. Average each video's 20 frame embeddings into one video embedding.
-7. For each test video, find the most similar training video (cosine similarity) and predict its bear. Report Rank-1 accuracy: the share of test videos whose most similar training video shows the same bear.
-8. Plot the result next to MegaDescriptor's reported results on other wildlife datasets.
-
-**Learned temporal self-attention** (`VideoReIDModel` in `learned_attention.py`, the original model) replaces the average: every frame attends to every other frame (a 20 × 20 table), the frames are re-mapped by a learned value layer, then averaged. It is trained on the training videos only (`train_attention.py`: Adam, learning rate 0.001, batch 64, 40 epochs, seeds 0-4) and scored like the baseline: cosine nearest neighbour on the video embedding (`evaluate_attention.py` for validation, `report/compute_numbers.py` for validation and test).
-
-By default it is trained with cross-entropy over the 13 bears. `--loss arcface` (`arcface.py`) trains it for matching instead: the video embedding is made length 1 and must be closer to its own bear's learned direction than to any other by an angular margin, following Deng et al. (CVPR 2019), the loss MegaDescriptor itself was trained with. Its scale s = 16 and margin m = 0.5 were chosen on held-out training videos (`tune_attention.py`), never on validation or test.
-
-To find which part of self-attention changes the accuracy, each part is also trained on its own, with the same settings and cross-entropy: the frame weights without the value layer (`weights_only_attention.py`) and the value layer after plain averaging (`value_pooling.py`). Every experiment is repeated with MegaDescriptor-L-384 (`extract_large_embeddings.py`).
-
-
-## Timeline
+## 7. Timeline
 
 | Task | Assigned to | Due | Status |
 |---|---|---|---|
@@ -196,9 +189,9 @@ To find which part of self-attention changes the accuracy, each part is also tra
 | Train model | Shizuka | Done |
 | Test and graph results | Kavita, Cindy | Done |
 | Group analysis | Everyone | Done |
-| Finalize CONTRIBUTIONS.md | Everyone | Todo |
-| Finalize README.md | Everyone | TODO |
-| Run every command from a fresh clone | ? | TODO |
+| Finalize CONTRIBUTIONS.md | Everyone | Done |
+| Finalize README.md | Everyone | Done |
+| Run every command from a fresh clone | My | Done |
 | Add pinned versions to requirements.txt | ? | TODO |
 | Finalize code map | Everyone | TODO |
 | Create results section | Everyone | Done |
