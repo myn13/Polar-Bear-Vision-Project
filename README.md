@@ -50,6 +50,8 @@ Polar-Bear-Vision-Project/
 │   └── polarbear_embeddings.npz   28,620 × 768 embeddings + labels
 ├── models/                 trained weights, models/L384/ for the large backbone (gitignored)
 ├── results/                comparison tables and charts
+├── third_party/            borrowed code
+│   ├── learned_attention.py         learned temporal attention model
 └── docs/                   final report (Full_report.pdf), project proposal, notes (MegaDescriptor, Swin Transformer)
 ```
 
