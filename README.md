@@ -104,9 +104,9 @@ Run the commands from the repo folder. If `data/splits/*.csv` and `data/polarbea
 **Summary of results**
 | Result | Produced by | Saved output |
 |---|---|---|
-| Baseline Rank-1 vs. 29 wildlife datasets | notebooks/preprocess_and_make_comparison.ipynb | results/baseline_rank1_vs_29_wildlife_datasets.png |
-| Examples that failed (1) | notebooks/experiments/attention_heatmaps.ipynb | TODO |
-| Examples that failed (2) | notebooks/experiments/attention_heatmaps.ipynb | TODO |
+| Baseline Rank-1 vs. 29 wildlife datasets | src/notebooks/preprocess_and_make_comparison.ipynb | results/core_comparison_chart.png |
+| Examples that failed (1) | src/notebooks/experiments/attention_heatmaps.ipynb | TODO |
+| Examples that failed (2) | src/notebooks/experiments/attention_heatmaps.ipynb | TODO |
 | t-SNE Video Embeddings | notebooks/plotting_results.ipynb | report/tsne_video_embeddings.png |
 
 **Full report:** [docs/Full_report.pdf](docs/Full_report.pdf) (LaTeX source: [`report/report.tex`](report/report.tex)). The script behind each table and figure is listed in [How to run](#how-to-run).
