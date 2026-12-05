@@ -58,7 +58,7 @@ def main():
                          "eff_frames": float((1 / (w ** 2).sum(dim=1)).mean()),
                          "top_w": float(w.max(dim=1).values.mean())})
         if bb == "S224":
-            zoo_counts(feats, df, load_model(f"{folder}/temporal_attention_seed0.pt", 768, 13)[2].eval())
+            zoo_counts(feats, df, load_model(f"{folder}/temporal_attention_seed2.pt", 768, 13)[2].eval())
 
     runs = pd.DataFrame(rows)
     runs.to_csv("report/val_test_runs.csv", index=False)
