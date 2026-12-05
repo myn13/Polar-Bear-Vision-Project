@@ -135,5 +135,5 @@ def plot_comparison_results(polar_bear_acc):
              fontsize=8.5, color=muted, ha="left", va="bottom")
 
     fig.tight_layout(rect=(0, 0.04, 1, 0.94))
-    fig.savefig("results/core_comparison_chart.png", dpi=300, facecolor=surface)
+    fig.savefig("results/baseline_rank1_vs_29_wildlife_datasets.png", dpi=300, facecolor=surface)
     plt.show()
