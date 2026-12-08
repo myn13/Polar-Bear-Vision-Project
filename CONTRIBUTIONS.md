@@ -21,7 +21,7 @@
 
 ## Shizuka Takao
 - Extended `src/core/train_attention.py` to support command-line arguments, implemented `src/core/arcface.py` and `sorce/core/evaluate_attention.py`, and conducted multi-seed training and hyperparameter tuning
-- Ran exploratory experiments to probe why learned temporal attention underperformed mean pooling, e.g. testing whether its frame weights correspond to important frames (`src/experiments/frame_removal_experiment.py`)
+- Ran exploratory experiments to investigate why learned temporal attention underperformed mean pooling, including frame importance (`src/experiments/frame_removal_experiment.py`) and background influence (`src/notebooks/experiments/background_check.ipynb`)
 - Prepared slides for Part 3 (Method) and drafted Part 4 (Results) of the presentation, and prepared slides for the final video
 - Contributing in finalizing the README
 
