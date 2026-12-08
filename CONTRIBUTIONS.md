@@ -32,8 +32,8 @@
 - Contributing in finalizing the README
 
 ## My Nguyen
-- Preprocess data.
-- Implemented the performance of MegaDescriptor on polar bear data
+- Preprocess data src/core/preprocess.py
+- Implemented src/core/core_objective.py to perform MegaDescriptor on polar bear data 
 - Participated in finalizing the report
 - Contributing in finalizing the README and run fresh clone
 
