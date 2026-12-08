@@ -4,7 +4,7 @@ Mean pooling vs the trained models, on the validation videos.
 Loads the weights that train_attention.py saved and scores each model the same way as the baseline in
 core_objective.py: validation videos are the queries, training videos the gallery, cosine nearest
 neighbour on the video embedding. The test split is never used here (test scores for the report:
-report/compute_numbers.py).
+src/experiments/compute_numbers.py).
 
 Trained models depend on the random seed, so pass one weights file per seed: the summary gives each
 method's average and lowest/highest over its runs, and a second file keeps every run's score.

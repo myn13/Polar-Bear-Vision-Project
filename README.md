@@ -33,17 +33,15 @@ Polar-Bear-Vision-Project/
 │   │   ├── heatmaps.py             per-frame matching (and which parts of each frame made a match)
 │   │   ├── background_test.py      bear vs background: does the model use the enclosure?
 │   │   ├── layerwise.py            video embeddings and same- vs other-camera similarities
-│   │   └── zoo_analysis.py         do the mistakes land on zoo-mates?
+│   │   ├── zoo_analysis.py         do the mistakes land on zoo-mates?
+│   │   ├── compute_numbers.py      validation and test Rank-1 of every trained model, effective frames
+│   │   ├── frame_removal_experiment.py  removing the highest- vs lowest-weighted frames
+│   │   └── results_for_presentation.py  the figures on the presentation's result slides
 │   ├── notebooks/
 │   │   ├── preprocess_and_make_comparison.ipynb   runs preprocess + baseline
 │   │   ├── data_understanding.ipynb               explores the splits and embeddings
 │   │   ├── plotting_results.ipynb                 result plots, including the report's t-SNE (Figure 2)
 │   │   └── experiments/                           one notebook per analysis in src/experiments/
-├── report/                 the final report (report.tex) and the scripts behind its numbers
-│   ├── compute_numbers.py          Table 1, effective frames, zoo-mate counts
-│   ├── make_test_figure.py         Figure 1 (test accuracy of every run)
-│   ├── frame_removal_experiment.py Table 2 (removing high- vs low-weighted frames)
-│   └── ablation_experiment.py      Table 3 (frame weights vs value layer)
 ├── data/
 │   ├── PolarBearVidID/     the dataset (you download it; gitignored)
 │   ├── splits/             train.csv, validation.csv, test.csv (one row per sampled frame)
@@ -54,7 +52,7 @@ Polar-Bear-Vision-Project/
 │   ├── megadescriptor_s224.py       MegaDescriptor-S-224 model card example
 │   ├── megadescriptor_l384.py       MegaDescriptor-L-384 model card example
 │   └── learned_attention.py         temporal attention tutorial
-└── docs/                   final report (Full_report.pdf), project proposal, notes (MegaDescriptor, Swin Transformer)
+└── docs/                   final report (Full_report.pdf), project proposal
 ```
 
 ## 3. Borrowed code, models, and data.
@@ -70,7 +68,7 @@ Polar-Bear-Vision-Project/
   - `third_party/megadescriptor_s224.py` → `load_feature_extractor` in `src/core/preprocess.py`: wrapped in a function, model moved to the device and frozen, resized to exactly 224 × 224 (the card resizes only the short side to 224), no example image.
   - `third_party/megadescriptor_l384.py` → `load_large_extractor` in `src/core/extract_large_embeddings.py`: the same changes; the 384 × 384 resize is unchanged.
   - `third_party/learned_attention.py` → `src/core/learned_attention.py`: the scale is a number instead of a CPU tensor (runs on a GPU), `VideoClassificationModel` is renamed `VideoReIDModel` and returns the video embedding instead of the attention weights, and the random example data and training loop are removed (training is in `src/core/train_attention.py`).
-- **Forks:** none. All other code in `src/` and `report/` was written by our team.
+- **Forks:** none. All other code in `src/` was written by our team.
 - **AI Tool Assistance:** Used AI assistance (Gemini / Claude) to help draft and debug helper functions, experiment scripts, and documentation.
 
 ## 4. Setup and experiments
@@ -92,15 +90,14 @@ Polar-Bear-Vision-Project/
 |---|---|---|---|
 | Explore the data (counts, splits, leakage check, embeddings) | `src/notebooks/data_understanding.ipynb` | yes | about 24 min on a laptop CPU, faster with a GPU |
 | Run the baseline and make the comparison chart | `src/notebooks/preprocess_and_make_comparison.ipynb` | no | seconds |
-| Extract MegaDescriptor-L-384 embeddings (writes `data/polarbear_embeddings_L384.npz`, required for `L384` training and `report/` scripts) | `python -m src.core.extract_large_embeddings` | yes | about 55 min on an RTX 2060 |
+| Extract MegaDescriptor-L-384 embeddings (writes `data/polarbear_embeddings_L384.npz`, required for `L384` training and the `src/experiments/` result scripts) | `python -m src.core.extract_large_embeddings` | yes | about 55 min on an RTX 2060 |
 | Choose ArcFace's s and m on held-out training videos (validation untouched) | `python -m src.core.tune_attention`, then train with the printed command | no | about 35 min on a laptop CPU |
 | Train models for seeds `0–4` (note: `--model self_attention` saves `temporal_attention_seed<N>.pt`; `weights_only_attention` and `value_pooling` use their own names) | `for s in 0 1 2 3 4; do python -m src.core.train_attention --model self_attention --seed $s; done` (repeat with `--model weights_only_attention` / `--model value_pooling`; add `--loss arcface --arcface-scale 16 --arcface-margin 0.5` for ArcFace; for `L384`, add `--embeddings data/polarbear_embeddings_L384.npz --out models/L384/<prefix>_seed${s}.pt` where `<prefix>` is `temporal_attention`, `weights_only_attention`, or `value_pooling`; add `--device cuda` for a GPU) | no (`L384` needs `polarbear_embeddings_L384.npz`) | ~15–50s per seed on a laptop CPU |
 | Compare mean pooling and self-attention on validation (writes `results/attention_comparison_runs.csv`) | `python -m src.core.evaluate_attention` (plain self-attention, seeds 0–4; `src/core/evaluate_test.py` and `src/notebooks/plotting_results.ipynb` pick the best seed from this). For every trained model: add `--weights "models/*_seed*.pt" --out results/validation_comparison.csv` | no | seconds |
 | Test accuracy of the best self-attention seed vs mean pooling (writes `results/test_attention_comparison.csv`; requires `evaluate_attention`) | `python -m src.core.evaluate_test` | no | seconds |
 | Report Figure 2 (t-SNE) and other result plots (requires `evaluate_attention` and `evaluate_test` outputs) | `src/notebooks/plotting_results.ipynb` | no | about a minute |
-| Report numbers: Table 1, Figure 1, effective frames, zoo-mate counts (requires `L384` embeddings + trained `models/` and `models/L384/` checkpoints) | `python report/compute_numbers.py`, then `python report/make_test_figure.py` | no (needs `L384` embeddings) | ~1 min |
-| Report Table 2: removing the highest- vs lowest-weighted frames (requires `L384` embeddings + `temporal_attention_seed{0..4}.pt` in `models/` and `models/L384/`) | `python report/frame_removal_experiment.py` | no (needs `L384` embeddings) | ~1–2 min |
-| Report Table 3: frame weights vs value layer (requires `L384` embeddings + `temporal_attention`, `weights_only_attention`, and `value_pooling` seeds `0–4` in `models/` and `models/L384/`) | `python report/ablation_experiment.py` | no (needs `L384` embeddings) | ~30 sec |
+| Validation and test Rank-1 of every trained model, effective frames, zoo-mate counts (writes `results/val_test_runs.csv`; requires `L384` embeddings + trained `models/` and `models/L384/` checkpoints) | `python -m src.experiments.compute_numbers` | no (needs `L384` embeddings) | ~1 min |
+| Report Table 2: removing the highest- vs lowest-weighted frames (requires `L384` embeddings + `temporal_attention_seed{0..4}.pt` in `models/` and `models/L384/`) | `python -m src.experiments.frame_removal_experiment` | no (needs `L384` embeddings) | ~1–2 min |
 
 
 Run the commands from the repo folder. If `data/splits/*.csv` and `data/polarbear_embeddings.npz` already exist, `run_pipeline` skips preprocessing entirely, so **Run All** works without the dataset. To regenerate them, put the dataset in `data/PolarBearVidID/` and call `preprocess.run_pipeline(..., overwrite=True)`.
@@ -111,19 +108,17 @@ Run the commands from the repo folder. If `data/splits/*.csv` and `data/polarbea
 | Result | Produced by | Saved output |
 |---|---|---|
 | Baseline Rank-1 vs. 29 wildlife datasets | `src/notebooks/preprocess_and_make_comparison.ipynb` | `results/baseline_rank1_vs_29_wildlife_datasets.png`, `results/core_comparison_table.csv` |
-| Report Table 1 (validation & test Rank-1, effective frames, zoo-mate counts) | `report/compute_numbers.py` | `results/val_test_runs.csv` |
-| Report Figure 1 (test Rank-1 accuracy of every run) | `report/make_test_figure.py` | `results/test_accuracy.png`, `results/test_accuracy.pdf` |
-| Report Table 2 (removing highest- vs. lowest-weighted frames) | `report/frame_removal_experiment.py` | `results/frame_removal_runs.csv` |
-| Report Table 3 (ablation: frame weights vs. value layer) | `report/ablation_experiment.py` | `results/ablation_runs.csv` |
+| Report Table 1 (validation & test Rank-1, effective frames, zoo-mate counts) | `src/experiments/compute_numbers.py` | `results/val_test_runs.csv` |
+| Report Table 2 (removing highest- vs. lowest-weighted frames) | `src/experiments/frame_removal_experiment.py` | `results/frame_removal_runs.csv` |
 | Report Figure 2 (t-SNE Video Embeddings) | `src/notebooks/plotting_results.ipynb` | `results/tsne_video_embeddings.png` |
-| Slide Results 1: test Rank-1 of every seed, S-224 | `python report/results_for_presentation.py` | `results/seed_results.png` |
-| Slide Results 2: larger backbone, S-224 vs. L-384 | `python report/results_for_presentation.py` | `results/larger_backbone.png` |
-| Slide Results 3: effect of removing weighted frames | `python report/results_for_presentation.py` | `results/frame_weight_effect.png` |
-| Slide Results 4: ablation, frame weights vs. value layer | `python report/results_for_presentation.py` | `results/final_improvement.png` |
+| Slide Results 1: test Rank-1 of every seed, S-224 | `python -m src.experiments.results_for_presentation` | `results/seed_results.png` |
+| Slide Results 2: larger backbone, S-224 vs. L-384 | `python -m src.experiments.results_for_presentation` | `results/larger_backbone.png` |
+| Slide Results 3: effect of removing weighted frames | `python -m src.experiments.results_for_presentation` | `results/frame_weight_effect.png` |
+| Slide Results 4: ablation, frame weights vs. value layer | `python -m src.experiments.results_for_presentation` | `results/final_improvement.png` |
 | Slide Examples that failed (1) | src/notebooks/experiments/attention_heatmaps.ipynb | results/failure_009C02T069.png |
 | Slide Examples that failed (2) | src/notebooks/experiments/attention_heatmaps.ipynb | results/failure_002C02T074.png |
 
-**Full report:** [docs/Full_report.pdf](docs/Full_report.pdf) (LaTeX source: [`report/report.tex`](report/report.tex)). The script behind each table and figure is listed in [Experiments](#experiments).
+**Full report:** [docs/Full_report.pdf](docs/Full_report.pdf). The script behind each table and figure is listed in [Experiments](#experiments).
 
 **Main result: learned self-attention is not reliably better than average pooling.** Rank-1 accuracy (%) on the 215 validation and 215 test videos. Trained models are the average of 5 seeds, with the lowest and highest seed in parentheses. *Frames used* is the effective number of frames the model relies on, out of 20.
 
@@ -135,10 +130,6 @@ Run the commands from the repo folder. If `data/splits/*.csv` and `data/polarbea
 | MegaDescriptor-L-384 | Average pooling | 20 | 90.70 | 92.56 |
 | | Self-attention | 4.0 | 91.91 (91.6–92.6) | 91.44 (88.8–93.0) |
 | | Self-attention + ArcFace | 10.1 | 91.35 (89.3–92.6) | 92.37 (91.2–94.0) |
-
-<img src="results/test_accuracy.png" alt="Test Rank-1 accuracy of every training run against average pooling" width="520">
-
-*Test accuracy of every training run (dots), the average of five seeds (tick), and average pooling (dashed line).*
 
 **What we found**
 
@@ -184,7 +175,7 @@ PolarBearVidID contains **13 individual polar bears** housed across six zoos, to
 
 ### Learned Temporal Self-Attention & Ablations (`src/core/learned_attention.py`, `src/core/train_attention.py`)
 
-* **Self-Attention (`VideoReIDModel`):** Replaces uniform averaging with pairwise frame self-attention (`20 × 20` attention matrix) followed by a learned value projection and pooling. Trained on training videos only (`Adam`, `lr = 0.001`, `batch_size = 64`, `40` epochs, seeds `0–4`) and evaluated identically via cosine nearest-neighbor matching (`evaluate_attention.py`, `report/compute_numbers.py`).
+* **Self-Attention (`VideoReIDModel`):** Replaces uniform averaging with pairwise frame self-attention (`20 × 20` attention matrix) followed by a learned value projection and pooling. Trained on training videos only (`Adam`, `lr = 0.001`, `batch_size = 64`, `40` epochs, seeds `0–4`) and evaluated identically via cosine nearest-neighbor matching (`evaluate_attention.py`, `src/experiments/compute_numbers.py`).
 * **Training Objectives:** Trained either with standard 13-way **Cross-Entropy** or **ArcFace** (`core/arcface.py`), which L2-normalizes video embeddings and enforces an angular margin ($s = 16$, $m = 0.5$, tuned strictly on held-out training videos in `src/core/tune_attention.py`).
 * **Component Ablations:** To isolate which component drives performance, we train frame weights without a value layer (`src/core/weights_only_attention.py`) and a learned value layer after uniform mean pooling (`src/core/value_pooling.py`). All experiments are repeated on `MegaDescriptor-L-384` embeddings (`src/core/extract_large_embeddings.py`).
 

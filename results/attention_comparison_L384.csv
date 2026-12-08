@@ -1,6 +1,0 @@
-method,runs,rank1_pct,lowest,highest,videos
-Mean pooling,1,90.7,90.7,90.7,215
-Self-attention,5,91.91,91.63,92.56,215
-"Self-attention + ArcFace (s=16, m=0.5)",5,91.35,89.3,92.56,215
-Average pooling + value layer,5,94.05,93.49,94.42,215
-Self-attention without value layer,5,85.49,83.26,87.91,215

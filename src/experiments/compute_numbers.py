@@ -1,12 +1,12 @@
 """
-Numbers for report.tex: validation and test Rank-1 of every trained model (Table 1, Figure 1), the
-effective number of frames and the largest frame weight (Section 3.2), and the zoo-mate counts
-(Section 3.4). Table 3 comes from ablation_experiment.py and Table 2 from frame_removal_experiment.py.
+Validation and test Rank-1 of every trained model, the effective number of frames and the largest
+frame weight, and the zoo-mate counts (presentation slides 7-11). The frame-removal numbers come
+from frame_removal_experiment.py.
 
 Needs the trained weights in models/ and models/L384/, and data/polarbear_embeddings_L384.npz.
 Run from the repo folder:
-    python report/compute_numbers.py
-Writes results/val_test_runs.csv (one row per trained model, used by make_test_figure.py).
+    python -m src.experiments.compute_numbers
+Writes results/val_test_runs.csv (one row per trained model, used by results_for_presentation.py).
 """
 import glob
 import os

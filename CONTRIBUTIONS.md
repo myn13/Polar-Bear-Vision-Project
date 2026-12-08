@@ -39,6 +39,6 @@
 
 ## Kavita Ballani
 - Wrote the training loop for Cindy's learned attention model (data loading and training on the cached embeddings).
-- Reworked the results slides and added report/results_for_presentation.py, which produces the presentation figures
+- Reworked the results slides and added src/experiments/results_for_presentation.py, which produces the presentation figures
 - Wrote script and edited video for video submission
 - Contributing in finalizing the README

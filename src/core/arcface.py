@@ -2,7 +2,7 @@
 ArcFace loss head, from Deng, Guo, Xue & Zafeiriou, "ArcFace: Additive Angular Margin Loss for Deep
 Face Recognition", CVPR 2019 (https://arxiv.org/abs/1801.07698).
 
-MegaDescriptor itself was trained with ArcFace (see docs/megadescriptor.md). Here it trains the small
+MegaDescriptor itself was trained with ArcFace (Čermák et al., WACV 2024). Here it trains the small
 attention models on top of the frozen embeddings, so training rewards what the matching test measures:
 videos of the same bear close together (cosine), other bears far away. It is only used during
 training; matching uses the model's video embedding, as before.

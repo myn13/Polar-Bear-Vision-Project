@@ -1,10 +1,10 @@
 """
 Figures for the final presentation's results slides.
 
-Reads results/val_test_runs.csv (from report/compute_numbers.py) and results/frame_removal_runs.csv
-(from report/frame_removal_experiment.py). Run from the repo folder:
+Reads results/val_test_runs.csv (from src/experiments/compute_numbers.py) and results/frame_removal_runs.csv
+(from src/experiments/frame_removal_experiment.py). Run from the repo folder:
 
-    python report/results_for_presentation.py
+    python -m src.experiments.results_for_presentation
 
 Writes:
     results/seed_results.png         test Rank-1 of every seed, S-224 (seed chosen by validation ringed)

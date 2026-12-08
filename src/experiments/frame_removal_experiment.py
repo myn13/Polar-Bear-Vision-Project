@@ -14,7 +14,7 @@ Margin = cosine similarity to the most similar video of the right bear minus tha
 video of any other bear (positive = correct match, larger = more confident).
 
 From the repo folder:
-    python report/frame_removal_experiment.py
+    python -m src.experiments.frame_removal_experiment
 Writes results/frame_removal_runs.csv (one row per backbone, seed, k, removal and scorer).
 """
 import os
