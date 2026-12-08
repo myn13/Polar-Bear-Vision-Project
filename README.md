@@ -103,18 +103,23 @@ Run the commands from the repo folder. If `data/splits/*.csv` and `data/polarbea
 ## 5. Results. 
 
 **Summary of results**
-| Result | Produced by | Saved output |
-|---|---|---|
-| Baseline Rank-1 vs. 29 wildlife datasets | `src/notebooks/preprocess_and_make_comparison.ipynb` | `results/baseline_rank1_vs_29_wildlife_datasets.png`, `results/core_comparison_table.csv` |
-| Report Table 1 (validation & test Rank-1, effective frames, zoo-mate counts) | `src/experiments/compute_numbers.py` | `results/val_test_runs.csv` |
-| Report Table 2 (removing highest- vs. lowest-weighted frames) | `src/experiments/frame_removal_experiment.py` | `results/frame_removal_runs.csv` |
-| Report Figure 2 (t-SNE Video Embeddings) | `src/notebooks/plotting_results.ipynb` | `results/tsne_video_embeddings.png` |
-| Slide Results 1: test Rank-1 of every seed, S-224 | `python -m src.experiments.results_for_presentation` | `results/seed_results.png` |
-| Slide Results 2: larger backbone, S-224 vs. L-384 | `python -m src.experiments.results_for_presentation` | `results/larger_backbone.png` |
-| Slide Results 3: effect of removing weighted frames | `python -m src.experiments.results_for_presentation` | `results/frame_weight_effect.png` |
-| Slide Results 4: ablation, frame weights vs. value layer | `python -m src.experiments.results_for_presentation` | `results/final_improvement.png` |
-| Slide Examples that failed (1) | src/notebooks/experiments/attention_heatmaps.ipynb | results/failure_009C02T069.png |
-| Slide Examples that failed (2) | src/notebooks/experiments/attention_heatmaps.ipynb | results/failure_002C02T074.png |
+| Result | Produced by | Saved output | Status |
+|---|---|---|---|
+| Presentation slide 4: Baseline Rank-1 vs. 29 wildlife datasets | `src/notebooks/preprocess_and_make_comparison.ipynb` | `results/baseline_rank1_vs_29_wildlife_datasets.png`, `results/core_comparison_table.csv` | Not done (saved chart is the validation version, 88.84%; the slide shows test 90.23% and the 69.1% average) |
+| Presentation slides 7, 8, 9, 11: Report Table 1 (validation & test Rank-1, effective frames, zoo-mate counts) | `src/experiments/compute_numbers.py` | `results/val_test_runs.csv` | Done |
+| Presentation slide 10, Video slide 8: Report Table 2 (removing highest- vs. lowest-weighted frames) | `src/experiments/frame_removal_experiment.py` | `results/frame_removal_runs.csv` | Not done (saved file shows 84.74% vs. 84.42%; the slides show 84.56% vs. 84.59%) |
+| Presentation slide 14: Report Figure 2 (t-SNE Video Embeddings) | `src/notebooks/plotting_results.ipynb` | `results/tsne_video_embeddings.png` | Done |
+| Presentation slide 8: Slide Results 1: test Rank-1 of every seed, S-224 | `python -m src.experiments.results_for_presentation` | `results/seed_results.png` | Done |
+| Presentation slide 9: Slide Results 2: larger backbone, S-224 vs. L-384 | `python -m src.experiments.results_for_presentation` | `results/larger_backbone.png` | Done |
+| Presentation slide 10: Slide Results 3: effect of removing weighted frames | `python -m src.experiments.results_for_presentation` | `results/frame_weight_effect.png` | Not done (same as Report Table 2) |
+| Presentation slide 11: Slide Results 4: ablation, frame weights vs. value layer | `python -m src.experiments.results_for_presentation` | `results/final_improvement.png` | Done |
+| Presentation slide 12: Slide Examples that failed (1) | src/notebooks/experiments/attention_heatmaps.ipynb | results/failure_009C02T069.png | Done |
+| Presentation slide 13: Slide Examples that failed (2) | src/notebooks/experiments/attention_heatmaps.ipynb | results/failure_002C02T074.png | Done |
+| Presentation slide 3, Video slide 3: dataset statistics (13 bears, 6 zoos, 1,431 videos, 138,363 frames, 28,620 sampled frames, split 1,001 / 215 / 215) | `python -m src.experiments.dataset_stats` | `results/dataset_stats.csv` | Not done |
+| Presentation slide 7, Video slide 7: test Rank-1 of mean pooling, self-attention and self-attention + ArcFace (90.23% / 87.44% / 87.91%) | `python -m src.core.evaluate_test` | `results/test_attention_comparison.csv`, `results/test_attention_comparison.png` | Not done (saved chart has 2 bars, seed 0: 86.98%) |
+| Video slide 4: example match (validation video 000C01T004 → training video 000C01T019, cosine 0.951) | `python -m src.experiments.nearest_match_example` | `results/nearest_match_example.csv` | Not done |
+| Video slide 8: background only, bear hidden (72% on validation) | `src/notebooks/experiments/background_check.ipynb` | `results/background/accuracy.csv` | Not done (no saved output) |
+| Video slide 9: mean pooling with 4 / 8 / 20 frames per video (85.58% / 86.98% / 88.84% on validation) | `python -m src.experiments.frame_count` | `results/frame_count.csv` | Not done |
 
 The script behind each table and figure is listed in [Experiments](#experiments).
 
