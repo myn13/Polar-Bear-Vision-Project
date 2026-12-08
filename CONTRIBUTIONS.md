@@ -26,9 +26,9 @@
 - Contributing in finalizing the README
 
 ## Cindy Zhang
-- Implemented learned attention layer.
+- Implemented learned attention layer in `src/core/learned_attention.py`.
 - Combined learned attention with MegaDescriptor to create video identification model.
-- Graphed results of learned attention model versus MegaDescriptor for analysis.
+- Graphed results of learned attention model versus MegaDescriptor for analysis in `src/notebooks/plotting_results.ipynb`.
 - Contributing in finalizing the README
 
 ## My Nguyen
