@@ -50,7 +50,7 @@ Polar-Bear-Vision-Project/
 │   ├── megadescriptor_s224.py       MegaDescriptor-S-224 model card example
 │   ├── megadescriptor_l384.py       MegaDescriptor-L-384 model card example
 │   └── learned_attention.py         temporal attention tutorial
-└── docs/                   project proposal
+└── assets/                 images shown in the notebooks (MegaDescriptor paper, Table 5)
 ```
 
 ## 3. Borrowed code, models, and data.
