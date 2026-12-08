@@ -70,7 +70,7 @@ Polar-Bear-Vision-Project/
   - `third_party/megadescriptor_l384.py` → `load_large_extractor` in `src/core/extract_large_embeddings.py`: the same changes; the 384 × 384 resize is unchanged.
   - `third_party/learned_attention.py` → `src/core/learned_attention.py`: the scale is a number instead of a CPU tensor (runs on a GPU), `VideoClassificationModel` is renamed `VideoReIDModel` and returns the video embedding instead of the attention weights, and the random example data and training loop are removed (training is in `src/core/train_attention.py`).
 - **Forks:** none. All other code in `src/` was written by our team.
-- **AI Tool Assistance:** Used AI assistance (Gemini / Claude) to help draft and debug helper functions, experiment scripts, and documentation.
+- **AI Tool Assistance:** Used AI assistance (Gemini / Claude) to help draft and debug helper functions, experiment scripts, and documentation, and ChatGPT for slide preparation.
 
 ## 4. Setup and experiments
 
