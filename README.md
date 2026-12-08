@@ -120,8 +120,8 @@ Run the commands from the repo folder. If `data/splits/*.csv` and `data/polarbea
 | Slide Results 2: larger backbone, S-224 vs. L-384 | `python report/results_for_presentation.py` | `results/larger_backbone.png` |
 | Slide Results 3: effect of removing weighted frames | `python report/results_for_presentation.py` | `results/frame_weight_effect.png` |
 | Slide Results 4: ablation, frame weights vs. value layer | `python report/results_for_presentation.py` | `results/final_improvement.png` |
-| Slide Examples that failed (1) | src/notebooks/experiments/attention_heatmaps.ipynb | results/failure_heatmap1.png |
-| Slide Examples that failed (2) | src/notebooks/experiments/attention_heatmaps.ipynb | results/failure_heatmap2.png |
+| Slide Examples that failed (1) | src/notebooks/experiments/attention_heatmaps.ipynb | results/failure_009C02T069.png |
+| Slide Examples that failed (2) | src/notebooks/experiments/attention_heatmaps.ipynb | results/failure_002C02T074.png |
 
 **Full report:** [docs/Full_report.pdf](docs/Full_report.pdf) (LaTeX source: [`report/report.tex`](report/report.tex)). The script behind each table and figure is listed in [Experiments](#experiments).
 
