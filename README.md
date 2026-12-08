@@ -4,7 +4,7 @@ CS 117 (Computer Vision), Team 9.
 
 ## 1. Summary
 
-We re-identify individual polar bears from short video clips across 13 known bears using MegaDescriptor-S-224 frame embeddings matched via cosine similarity against training videos. To test whether learned temporal aggregation outperforms simple averaging, we compare uniform 20-frame mean pooling against a learned self-attention pooling model evaluated over 5 random seeds on 215 validation and 215 test videos. Our main finding is that learned self-attention is not reliably better than mean pooling, showing that selective frame weighting does not consistently beat uniform averaging across runs.
+We re-identify 13 polar bears from short videos (PolarBearVidID) by averaging frozen MegaDescriptor-S-224 frame embeddings (mean pooling) and matching each video to its most similar training video by cosine similarity. We tested whether learned temporal self-attention, trained with cross-entropy or ArcFace, beats this baseline: on the 215 test videos, mean pooling reaches 90.23% Rank-1 accuracy, self-attention 87.44% and self-attention + ArcFace 87.91% (the best-validation seed of each). Learned attention did not beat mean pooling; the largest gains came from better features, not from choosing frames.
 
 ## 2. Code map
 
@@ -122,20 +122,20 @@ Run the commands from the repo folder. If `data/splits/*.csv` and `data/polarbea
 **Summary of results**
 | Result | Produced by | Saved output | Status |
 |---|---|---|---|
-| Presentation slide 4: Baseline Rank-1 vs. 29 wildlife datasets (test 90.23%; average of the other 29: 69.1%) | `src/notebooks/preprocess_and_make_comparison.ipynb` | `results/baseline_rank1_vs_29_wildlife_datasets_test.png`, `results/core_comparison_table_test.csv` (validation version: the same names without `_test`) | Done |
-| Presentation slides 7, 8, 9, 11: validation & test Rank-1, effective frames | `src/experiments/compute_numbers.py` | `results/val_test_runs.csv` | Done |
-| Presentation slide 10, Video slide 8: removing highest- vs. lowest-weighted frames | `src/experiments/frame_removal_experiment.py` | `results/frame_removal_runs.csv` | Done |
-| Presentation slide 14: t-SNE Video Embeddings | `src/notebooks/plotting_results.ipynb` | `results/tsne_video_embeddings.png` | Done |
+| Presentation slide 4: Baseline Rank-1 vs. 29 wildlife datasets (test 90.23%; average of the other 29: 69.1%) | `src/notebooks/preprocess_and_make_comparison.ipynb`, section "Test version (presentation slide 4)" | `results/baseline_rank1_vs_29_wildlife_datasets_test.png`, `results/core_comparison_table_test.csv` (validation version: the same names without `_test`) | Done |
+| Presentation slides 7, 8, 9, 11: validation & test Rank-1, effective frames | `python -m src.experiments.compute_numbers` | `results/val_test_runs.csv` | Done |
+| Presentation slide 10, Video slide 8: removing highest- vs. lowest-weighted frames | `python -m src.experiments.frame_removal_experiment` | `results/frame_removal_runs.csv` | Done |
+| Presentation slide 14: t-SNE Video Embeddings | `src/notebooks/plotting_results.ipynb`, cell 15 (t-SNE) | `results/tsne_video_embeddings.png` | Done |
 | Presentation slide 8: Slide Results 1: test Rank-1 of every seed, S-224 | `python -m src.experiments.results_for_presentation` | `results/seed_results.png` | Done |
 | Presentation slide 9: Slide Results 2: larger backbone, S-224 vs. L-384 | `python -m src.experiments.results_for_presentation` | `results/larger_backbone.png` | Done |
 | Presentation slide 10: Slide Results 3: effect of removing weighted frames | `python -m src.experiments.results_for_presentation` | `results/frame_weight_effect.png` | Done |
 | Presentation slide 11: Slide Results 4: exploratory, frame weights vs. value layer | `python -m src.experiments.results_for_presentation` | `results/final_improvement.png` | Done |
-| Presentation slide 12: Slide Examples that failed (1) | src/notebooks/experiments/attention_heatmaps.ipynb | results/failure_009C02T069.png | Done |
-| Presentation slide 13: Slide Examples that failed (2) | src/notebooks/experiments/attention_heatmaps.ipynb | results/failure_002C02T074.png | Done |
+| Presentation slide 12: Slide Examples that failed (1) | `src/notebooks/experiments/attention_heatmaps.ipynb`, section "6. Make all the figures" | `results/failure_009C02T069.png` (8 of the 20 frames the notebook draws) | Done |
+| Presentation slide 13: Slide Examples that failed (2) | `src/notebooks/experiments/attention_heatmaps.ipynb`, section "6. Make all the figures" | `results/failure_002C02T074.png` (8 of the 20 frames the notebook draws) | Done |
 | Presentation slide 3, Video slide 3: dataset statistics (13 bears, 6 zoos, 1,431 videos, 138,363 frames, 28,620 sampled frames, split 1,001 / 215 / 215) | `python -m src.experiments.dataset_stats` | `results/dataset_stats.csv` | Done |
-| Presentation slide 7, Video slide 7: test Rank-1 of mean pooling, self-attention and self-attention + ArcFace (90.23% / 87.44% / 87.91%) | `python -m src.core.evaluate_test`, then `src/notebooks/plotting_results.ipynb` (chart) | `results/test_attention_comparison.csv`, `results/test_attention_comparison.png` | Done |
+| Presentation slide 7, Video slide 7: test Rank-1 of mean pooling, self-attention and self-attention + ArcFace (90.23% / 87.44% / 87.91%) | `python -m src.core.evaluate_test`, then `src/notebooks/plotting_results.ipynb`, cell 1 (chart) | `results/test_attention_comparison.csv`, `results/test_attention_comparison.png` | Done |
 | Video slide 4: example match (validation video 000C01T004 → training video 000C01T019, cosine 0.951) | `python -m src.experiments.nearest_match_example` | `results/nearest_match_example.csv` | Done |
-| Video slide 8: background only, bear hidden (72% on validation) | `src/notebooks/experiments/background_check.ipynb` | `results/background/accuracy.csv`, `results/background/accuracy.png` (72.09%) | Done |
+| Video slide 8: background only, bear hidden (72% on validation) | `src/notebooks/experiments/background_check.ipynb`, section "Accuracy of each version (video slide 8)" | `results/background/accuracy.csv`, `results/background/accuracy.png` (72.09%) | Done |
 | Video slide 9: mean pooling with 4 / 8 / 20 frames per video (85.58% / 86.98% / 88.84% on validation) | `python -m src.experiments.frame_count` | `results/frame_count.csv` | Done |
 
 The script behind each table and figure is listed in [Experiments](#experiments).
