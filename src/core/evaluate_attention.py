@@ -117,6 +117,7 @@ def main():
     weights = []
     for w in args.weights:
         found = sorted(glob.glob(w)) if any(c in w for c in "*?[") else [w]
+        found = [p.replace("\\", "/") for p in found]  # forward slashes, so the saved CSV also works on macOS/Linux
         missing = [p for p in found if not os.path.exists(p)]
         if not found or missing:
             parser.error(f"no weights at {w}; train first with: python -m src.core.train_attention")

@@ -79,15 +79,20 @@ MEGADESCRIPTOR_S224_ACC = {
 OURS = "PolarBearVidID (ours)"
 
 
-def plot_comparison_results(polar_bear_acc):
-    """Compare our Rank-1 accuracy with MegaDescriptor-S-224's reported accuracy on 29 other datasets."""
+def plot_comparison_results(polar_bear_acc, split="validation"):
+    """Compare our Rank-1 accuracy with MegaDescriptor-S-224's reported accuracy on 29 other datasets.
+    split names the videos polar_bear_acc was measured on; any split other than validation is saved with
+    its name added (presentation slide 4 shows the test version: ..._test.png)."""
+    suffix = "" if split == "validation" else f"_{split}"
     df_comparison = pd.DataFrame(
         list(MEGADESCRIPTOR_S224_ACC.items()) + [(OURS, polar_bear_acc)],
         columns=["Dataset", "Rank-1 Accuracy (%)"],
     ).sort_values("Rank-1 Accuracy (%)").reset_index(drop=True)
 
     os.makedirs("results", exist_ok=True)
-    df_comparison.to_csv("results/core_comparison_table.csv", index=False)
+    df_comparison.to_csv(f"results/core_comparison_table{suffix}.csv", index=False)
+    others_avg = sum(MEGADESCRIPTOR_S224_ACC.values()) / len(MEGADESCRIPTOR_S224_ACC)
+    logger.info("Average of the %d other datasets: %.1f%%", len(MEGADESCRIPTOR_S224_ACC), others_avg)
 
     rank = (df_comparison["Rank-1 Accuracy (%)"] > polar_bear_acc).sum() + 1
     logger.info("Polar bears rank %d of %d datasets", rank, len(df_comparison))
@@ -127,13 +132,14 @@ def plot_comparison_results(polar_bear_acc):
     # Title, subtitle, and caveat
     fig.text(0.02, 0.985, "Polar bear re-identification vs. other wildlife datasets",
              ha="left", va="top", fontsize=15, fontweight="bold", color=ink)
-    fig.text(0.02, 0.957, f"MegaDescriptor-S-224, Rank-1 accuracy. Polar bears rank {rank} of {len(df_comparison)}.",
+    fig.text(0.02, 0.957, f"MegaDescriptor-S-224, Rank-1 accuracy. Polar bears rank {rank} of {len(df_comparison)}. "
+             f"Average of the other {len(MEGADESCRIPTOR_S224_ACC)}: {others_avg:.1f}%.",
              ha="left", va="top", fontsize=11, color=muted)
     fig.text(0.02, 0.01,
              "Other datasets: per-image accuracy reported by Čermák et al. (WACV 2024, Table 5); their individuals were likely seen in training.\n"
-             "Polar bears (ours): per-video validation accuracy (20 frames averaged) on bears MegaDescriptor never saw.",
+             f"Polar bears (ours): per-video {split} accuracy (20 frames averaged) on bears MegaDescriptor never saw.",
              fontsize=8.5, color=muted, ha="left", va="bottom")
 
     fig.tight_layout(rect=(0, 0.04, 1, 0.94))
-    fig.savefig("results/baseline_rank1_vs_29_wildlife_datasets.png", dpi=300, facecolor=surface)
+    fig.savefig(f"results/baseline_rank1_vs_29_wildlife_datasets{suffix}.png", dpi=300, facecolor=surface)
     plt.show()

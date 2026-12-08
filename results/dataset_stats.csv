@@ -1,0 +1,16 @@
+number,value
+bears,13
+zoos,6
+videos,1431
+frames,138363
+"videos per bear, lowest",100
+"videos per bear, highest",123
+"videos per bear, average",110.1
+"frames per video, lowest",28
+"frames per video, highest",100
+"frames per video, average",96.7
+sampled frames per video,20
+sampled frames,28620
+train videos,1001
+validation videos,215
+test videos,215

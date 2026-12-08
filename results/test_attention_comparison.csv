@@ -1,3 +1,4 @@
 method,weights,rank1_pct,videos
 Mean pooling,N/A,90.23,215
-Learned attention,models/temporal_attention_seed0.pt,86.98,215
+Learned attention,models/temporal_attention_seed2.pt,87.44,215
+Learned attention + ArcFace,models/temporal_attention_arcface_s16_m0.5_seed0.pt,87.91,215
