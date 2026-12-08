@@ -198,8 +198,8 @@ PolarBearVidID contains **13 individual polar bears** housed across six zoos, to
 | Finalize CONTRIBUTIONS.md | Everyone | Done |
 | Finalize README.md | Everyone | Done |
 | Run every command from a fresh clone | My | Done |
-| Add pinned versions to requirements.txt | ? | TODO |
-| Finalize code map | Everyone | TODO |
+| Add pinned versions to requirements.txt | Cindy | Done |
+| Finalize code map | Everyone | Done |
 | Create results section | Everyone | Done |
 
 ## References
