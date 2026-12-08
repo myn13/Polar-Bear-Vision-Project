@@ -108,7 +108,7 @@ Polar-Bear-Vision-Project/
 | Compare mean pooling and self-attention on validation (writes `results/attention_comparison_runs.csv`) | `python -m src.core.evaluate_attention` (plain self-attention, seeds 0–4; `src/core/evaluate_test.py` and `src/notebooks/plotting_results.ipynb` pick the best seed from this). For every trained model: add `--weights "models/*_seed*.pt" --out results/validation_comparison.csv` | no | seconds |
 | Test accuracy of the best-validation self-attention and self-attention + ArcFace seeds vs mean pooling (writes `results/test_attention_comparison.csv`; requires `evaluate_attention`; the bar chart is drawn by `src/notebooks/plotting_results.ipynb`) | `python -m src.core.evaluate_test` | no | seconds |
 | t-SNE (Presentation slide 14) and other result plots (requires `evaluate_attention` and `evaluate_test` outputs) | `src/notebooks/plotting_results.ipynb` | no | about a minute |
-| Validation and test Rank-1 of every trained model, effective frames, zoo-mate counts (writes `results/val_test_runs.csv`; requires `L384` embeddings + trained `models/` and `models/L384/` checkpoints) | `python -m src.experiments.compute_numbers` | no (needs `L384` embeddings) | ~1 min |
+| Validation and test Rank-1 of every trained model, effective frames (writes `results/val_test_runs.csv`; requires `L384` embeddings + trained `models/` and `models/L384/` checkpoints) | `python -m src.experiments.compute_numbers` | no (needs `L384` embeddings) | ~1 min |
 | Removing the highest- vs lowest-weighted frames (requires `L384` embeddings + `temporal_attention_seed{0..4}.pt` in `models/` and `models/L384/`) | `python -m src.experiments.frame_removal_experiment` | no (needs `L384` embeddings) | ~1–2 min |
 | Dataset numbers: bears, zoos, videos, frames, split (writes `results/dataset_stats.csv`) | `python -m src.experiments.dataset_stats` | yes | seconds |
 | Closest training videos to one validation video (writes `results/nearest_match_example.csv`) | `python -m src.experiments.nearest_match_example` | no | seconds |
@@ -123,13 +123,13 @@ Run the commands from the repo folder. If `data/splits/*.csv` and `data/polarbea
 | Result | Produced by | Saved output | Status |
 |---|---|---|---|
 | Presentation slide 4: Baseline Rank-1 vs. 29 wildlife datasets (test 90.23%; average of the other 29: 69.1%) | `src/notebooks/preprocess_and_make_comparison.ipynb` | `results/baseline_rank1_vs_29_wildlife_datasets_test.png`, `results/core_comparison_table_test.csv` (validation version: the same names without `_test`) | Done |
-| Presentation slides 7, 8, 9, 11: validation & test Rank-1, effective frames, zoo-mate counts | `src/experiments/compute_numbers.py` | `results/val_test_runs.csv` | Done |
+| Presentation slides 7, 8, 9, 11: validation & test Rank-1, effective frames | `src/experiments/compute_numbers.py` | `results/val_test_runs.csv` | Done |
 | Presentation slide 10, Video slide 8: removing highest- vs. lowest-weighted frames | `src/experiments/frame_removal_experiment.py` | `results/frame_removal_runs.csv` | Done |
 | Presentation slide 14: t-SNE Video Embeddings | `src/notebooks/plotting_results.ipynb` | `results/tsne_video_embeddings.png` | Done |
 | Presentation slide 8: Slide Results 1: test Rank-1 of every seed, S-224 | `python -m src.experiments.results_for_presentation` | `results/seed_results.png` | Done |
 | Presentation slide 9: Slide Results 2: larger backbone, S-224 vs. L-384 | `python -m src.experiments.results_for_presentation` | `results/larger_backbone.png` | Done |
 | Presentation slide 10: Slide Results 3: effect of removing weighted frames | `python -m src.experiments.results_for_presentation` | `results/frame_weight_effect.png` | Done |
-| Presentation slide 11: Slide Results 4: ablation, frame weights vs. value layer | `python -m src.experiments.results_for_presentation` | `results/final_improvement.png` | Done |
+| Presentation slide 11: Slide Results 4: exploratory, frame weights vs. value layer | `python -m src.experiments.results_for_presentation` | `results/final_improvement.png` | Done |
 | Presentation slide 12: Slide Examples that failed (1) | src/notebooks/experiments/attention_heatmaps.ipynb | results/failure_009C02T069.png | Done |
 | Presentation slide 13: Slide Examples that failed (2) | src/notebooks/experiments/attention_heatmaps.ipynb | results/failure_002C02T074.png | Done |
 | Presentation slide 3, Video slide 3: dataset statistics (13 bears, 6 zoos, 1,431 videos, 138,363 frames, 28,620 sampled frames, split 1,001 / 215 / 215) | `python -m src.experiments.dataset_stats` | `results/dataset_stats.csv` | Done |
@@ -137,8 +137,6 @@ Run the commands from the repo folder. If `data/splits/*.csv` and `data/polarbea
 | Video slide 4: example match (validation video 000C01T004 → training video 000C01T019, cosine 0.951) | `python -m src.experiments.nearest_match_example` | `results/nearest_match_example.csv` | Done |
 | Video slide 8: background only, bear hidden (72% on validation) | `src/notebooks/experiments/background_check.ipynb` | `results/background/accuracy.csv`, `results/background/accuracy.png` (72.09%) | Done |
 | Video slide 9: mean pooling with 4 / 8 / 20 frames per video (85.58% / 86.98% / 88.84% on validation) | `python -m src.experiments.frame_count` | `results/frame_count.csv` | Done |
-
-*Note on Presentation slide 11:* a larger backbone alone reaches 92.56% (+2.3 points). About 93.5% is reached by the value layer (93.77% on S-224, 93.49% on L-384), as the slide's figure shows.
 
 The script behind each table and figure is listed in [Experiments](#experiments).
 
