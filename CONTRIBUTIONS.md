@@ -20,9 +20,9 @@
 | 7 | Where it fails | Cindy
 
 ## Shizuka Takao
-- Trained learned attention models across five seeds, implemented ArcFace loss, and conducted hyperparameter tuning
-- Conducted exploratory experiments to understand failures and why learned temporal attention didn't show much improvement
-- Responsible for "Part 3: What We Did" and drafted "Part 4: Results" of the presentation slides
+- Extended `train_attention.py`, implemented `arcface.py`, `tune_attention.py`, and `evaluate_attention.py`, and conducted multi-seed training and hyperparameter tuning
+- Conducted exploratory experiments to investigate why learned temporal attention underperformed mean pooling (eg. `background_test.py`).
+- Prepared Part 3 (Method) and drafted Part 4 (Results) of the presentation, and prepared slides for the final video
 - Contributing in finalizing the README
 
 ## Cindy Zhang
