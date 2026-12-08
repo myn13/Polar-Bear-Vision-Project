@@ -1,4 +1,5 @@
 '''
+Original code that we modified to insert into src/core/extract_large_embeddings.py
 Source: "Model Usage / Image Embeddings" example on the MegaDescriptor-L-384 model card
 https://huggingface.co/BVRA/MegaDescriptor-L-384  (license: CC BY-NC 4.0)
 Paper: Čermák et al., "WildlifeDatasets: An open-source toolkit for animal re-identification", WACV 2024.

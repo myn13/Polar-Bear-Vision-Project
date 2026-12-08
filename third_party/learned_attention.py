@@ -1,4 +1,5 @@
 '''
+Original code that we modified to create src/core/learned_attention.py
 Source: https://medium.com/biased-algorithms/temporal-attention-for-video-understanding-ca6fa7c09409
 '''
 import torch

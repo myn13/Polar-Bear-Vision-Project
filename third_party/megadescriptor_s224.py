@@ -1,4 +1,5 @@
 '''
+Original code that we modified to insert into src/core/preprocess.py
 Source: "Model Usage / Image Embeddings" example on the MegaDescriptor-S-224 model card
 https://huggingface.co/BVRA/MegaDescriptor-S-224  (license: CC BY-NC 4.0)
 Paper: Čermák et al., "WildlifeDatasets: An open-source toolkit for animal re-identification", WACV 2024.
