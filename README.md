@@ -50,8 +50,10 @@ Polar-Bear-Vision-Project/
 │   └── polarbear_embeddings.npz   28,620 × 768 embeddings + labels
 ├── models/                 trained weights, models/L384/ for the large backbone (gitignored)
 ├── results/                saved outputs behind every reported result
-├── third_party/            borrowed code
-│   ├── learned_attention.py         learned temporal attention model
+├── third_party/            borrowed code, unchanged copies (what we changed: section 3)
+│   ├── megadescriptor_s224.py       MegaDescriptor-S-224 model card example
+│   ├── megadescriptor_l384.py       MegaDescriptor-L-384 model card example
+│   └── learned_attention.py         temporal attention tutorial
 └── docs/                   final report (Full_report.pdf), project proposal, notes (MegaDescriptor, Swin Transformer)
 ```
 
@@ -64,7 +66,11 @@ Polar-Bear-Vision-Project/
 - **Library & Tutorials:**
   - `timm` (`pytorch-image-models`) — https://github.com/huggingface/pytorch-image-models (used to load the Hugging Face MegaDescriptor backbones).
   - Temporal Attention Tutorial — https://medium.com/biased-algorithms/temporal-attention-for-video-understanding-ca6fa7c09409 (referenced for temporal attention design).
-- **Modified Borrowed Code / Fork Status:** None; all preprocessing, splitting, pooling, training, and evaluation scripts in `src/core/`, `src/experiments/`, and `report/` were written by our team.
+- **Borrowed code (unchanged copies in `third_party/`) and the files that changed it:**
+  - `third_party/megadescriptor_s224.py` → `load_feature_extractor` in `src/core/preprocess.py`: wrapped in a function, model moved to the device and frozen, resized to exactly 224 × 224 (the card resizes only the short side to 224), no example image.
+  - `third_party/megadescriptor_l384.py` → `load_large_extractor` in `src/core/extract_large_embeddings.py`: the same changes; the 384 × 384 resize is unchanged.
+  - `third_party/learned_attention.py` → `src/core/learned_attention.py`: the scale is a number instead of a CPU tensor (runs on a GPU), `VideoClassificationModel` is renamed `VideoReIDModel` and returns the video embedding instead of the attention weights, and the random example data and training loop are removed (training is in `src/core/train_attention.py`).
+- **Forks:** none. All other code in `src/` and `report/` was written by our team.
 - **AI Tool Assistance:** Used AI assistance (Gemini / Claude) to help draft and debug helper functions, experiment scripts, and documentation.
 
 ## 4. Setup and experiments
