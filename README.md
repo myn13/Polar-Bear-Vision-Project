@@ -6,8 +6,6 @@ CS 117 (Computer Vision), Team 9.
 
 We re-identify individual polar bears from short video clips across 13 known bears using MegaDescriptor-S-224 frame embeddings matched via cosine similarity against training videos. To test whether learned temporal aggregation outperforms simple averaging, we compare uniform 20-frame mean pooling against a learned self-attention pooling model evaluated over 5 random seeds on 215 validation and 215 test videos. Our main finding is that learned self-attention is not reliably better than mean pooling, showing that selective frame weighting does not consistently beat uniform averaging across runs.
 
-**Full report:** [docs/Full_report.pdf](docs/Full_report.pdf)
-
 ## 2. Code map
 
 ```
@@ -52,7 +50,7 @@ Polar-Bear-Vision-Project/
 │   ├── megadescriptor_s224.py       MegaDescriptor-S-224 model card example
 │   ├── megadescriptor_l384.py       MegaDescriptor-L-384 model card example
 │   └── learned_attention.py         temporal attention tutorial
-└── docs/                   final report (Full_report.pdf), project proposal
+└── docs/                   project proposal
 ```
 
 ## 3. Borrowed code, models, and data.
@@ -118,7 +116,7 @@ Run the commands from the repo folder. If `data/splits/*.csv` and `data/polarbea
 | Slide Examples that failed (1) | src/notebooks/experiments/attention_heatmaps.ipynb | results/failure_009C02T069.png |
 | Slide Examples that failed (2) | src/notebooks/experiments/attention_heatmaps.ipynb | results/failure_002C02T074.png |
 
-**Full report:** [docs/Full_report.pdf](docs/Full_report.pdf). The script behind each table and figure is listed in [Experiments](#experiments).
+The script behind each table and figure is listed in [Experiments](#experiments).
 
 **Main result: learned self-attention is not reliably better than average pooling.** Rank-1 accuracy (%) on the 215 validation and 215 test videos. Trained models are the average of 5 seeds, with the lowest and highest seed in parentheses. *Frames used* is the effective number of frames the model relies on, out of 20.
 
