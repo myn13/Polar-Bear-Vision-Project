@@ -102,6 +102,7 @@ Polar-Bear-Vision-Project/
 | Report Table 2: removing the highest- vs lowest-weighted frames (requires `L384` embeddings + `temporal_attention_seed{0..4}.pt` in `models/` and `models/L384/`) | `python report/frame_removal_experiment.py` | no (needs `L384` embeddings) | ~1–2 min |
 | Report Table 3: frame weights vs value layer (requires `L384` embeddings + `temporal_attention`, `weights_only_attention`, and `value_pooling` seeds `0–4` in `models/` and `models/L384/`) | `python report/ablation_experiment.py` | no (needs `L384` embeddings) | ~30 sec |
 
+
 Run the commands from the repo folder. If `data/splits/*.csv` and `data/polarbear_embeddings.npz` already exist, `run_pipeline` skips preprocessing entirely, so **Run All** works without the dataset. To regenerate them, put the dataset in `data/PolarBearVidID/` and call `preprocess.run_pipeline(..., overwrite=True)`.
 
 ## 5. Results. 
@@ -115,6 +116,10 @@ Run the commands from the repo folder. If `data/splits/*.csv` and `data/polarbea
 | Report Table 2 (removing highest- vs. lowest-weighted frames) | `report/frame_removal_experiment.py` | `results/frame_removal_runs.csv` |
 | Report Table 3 (ablation: frame weights vs. value layer) | `report/ablation_experiment.py` | `results/ablation_runs.csv` |
 | Report Figure 2 (t-SNE Video Embeddings) | `src/notebooks/plotting_results.ipynb` | `results/tsne_video_embeddings.png` |
+| Slide Results 1: test Rank-1 of every seed, S-224 | `python report/results_for_presentation.py` | `results/seed_results.png` |
+| Slide Results 2: larger backbone, S-224 vs. L-384 | `python report/results_for_presentation.py` | `results/larger_backbone.png` |
+| Slide Results 3: effect of removing weighted frames | `python report/results_for_presentation.py` | `results/frame_weight_effect.png` |
+| Slide Results 4: ablation, frame weights vs. value layer | `python report/results_for_presentation.py` | `results/final_improvement.png` |
 
 **Full report:** [docs/Full_report.pdf](docs/Full_report.pdf) (LaTeX source: [`report/report.tex`](report/report.tex)). The script behind each table and figure is listed in [Experiments](#experiments).
 
